@@ -136,7 +136,7 @@ def test_a_letter_of_the_app_takes_the_same_language(client: TestClient, operato
         assert found is not None and found.language == "fr"
 
 
-def test_an_invitation_to_an_address_without_an_account_speaks_the_operators_language(
+def test_an_invitation_to_an_address_without_an_account_speaks_the_inviters_language(
         client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:
     _set("tester", display_name="Robin Keller", language="de")
     answer = client.post("/api/invites", json={"email": "new@example.com", "send": True, "days": 7, "language": "en"})
@@ -162,18 +162,30 @@ def test_an_english_invitation_keeps_its_wording_and_says_how_long_it_holds(
     assert "The invitation holds for 7 days." in body
 
 
-def test_an_invitation_by_a_second_operator_speaks_the_language_of_the_first(
+def test_an_invitation_speaks_the_inviters_language_before_their_page(
         client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:
-    """konten 1.2.0: the invitation reaches somebody without an account, and the operator who stands for the server
-    (the oldest still active) speaks for it, not the one who invites nor their page."""
+    """konten 1.2.0: the invitation reaches somebody without an account; whoever invites speaks for it (their own
+    language, their page, their browser), only then the operator who stands for the server."""
     make_account("lead", role="operator")
     _set("tester", language="de")
     _set("lead", language="en")
     with fresh_browser(client) as other:
         assert other.post("/api/auth/login", json={"name": "lead", "password": PASSWORD}).status_code == 200
-        answer = other.post("/api/invites", json={"email": "new@example.com", "send": True, "language": "en"})
+        answer = other.post("/api/invites", json={"email": "new@example.com", "send": True, "language": "de"})
     assert answer.status_code == 201, answer.text
-    assert sent[-1]["Subject"] == "Lead lädt dich zu nextime ein"
+    assert sent[-1]["Subject"] == "Lead invites you to nextime"
+
+
+def test_an_invitation_by_somebody_without_a_language_speaks_their_page(
+        client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:
+    make_account("lead", role="operator")
+    _set("tester", language="en")
+    with fresh_browser(client) as other:
+        assert other.post("/api/auth/login", json={"name": "lead", "password": PASSWORD}).status_code == 200
+        answer = other.post("/api/invites", json={"email": "new@example.com", "send": True, "language": "fr"})
+    assert answer.status_code == 201, answer.text
+    assert "Lead" in str(sent[-1]["Subject"]) and "invites you" not in str(sent[-1]["Subject"])
+    assert sent[-1]["Content-Language"] == "fr"
 
 
 def test_names_stay_on_one_line(client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:

@@ -29,13 +29,15 @@ PAGES = {
 SECURITY_PAGE = "/settings/security"
 
 
-def mail_language(db: Session, account_id: int | str | None) -> str:
-    """The language of a mail to this account (None or an unknown id: an invitation to somebody without an account),
-    the same in every app (konten 1.2.0, post 1.2.0): the account's own, its browser's, the operator's own, the
-    operator's browser's (the oldest operator still active), the first the post module has texts for; else English."""
+def mail_language(db: Session, account_id: int | str | None, page: str = "") -> str:
+    """The language of a mail to this account, the same in every app (konten 1.2.0, post 1.2.0): the account's own,
+    its browser's, the operator's own, the operator's browser's (the oldest operator still active), the first the post
+    module has texts for; else English. An invitation to somebody without an account passes the inviting person's id
+    and ``page``, the language of the page it was sent from, which comes right after the inviter's own."""
     store = KontenStore(db)
     account = store.get_account(account_id) if account_id is not None else None
-    return nexpost.letters.language_for(*nexkonten.profiles.mail_languages(store, account))
+    own = account.language if account is not None else ""
+    return nexpost.letters.language_for(own, page, *nexkonten.profiles.mail_languages(store, account))
 
 
 def link_for(db: Session, mail: nexkonten.Mail) -> str:

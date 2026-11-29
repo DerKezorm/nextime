@@ -49,8 +49,8 @@ class InviteIn(BaseModel):
     display_name: str = Field(default="", max_length=200)
     role: str = Field(default=MEMBER, max_length=16)
     send: bool = False
-    #: The language the operator's page shows. Since konten 1.2.0 the mail takes the operator's language (the same in
-    #: every app) and no longer reads it; the field stays so that pages and scripts of before still go through.
+    #: The language the operator's page shows: the invitation mail takes it right after the inviting operator's own
+    #: language, before their browser's and the server's (konten 1.2.0).
     language: str = Field(default="", max_length=16)
 
 
@@ -129,8 +129,9 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
     sent = False
     if payload.send:
         try:
-            # To somebody without an account: the operator's language (konten 1.2.0, the same in every app).
-            language = kontenpost.mail_language(db, None)
+            # To somebody without an account: the inviting operator's own language, their page, their browser, then
+            # the operator who stands for the server.
+            language = kontenpost.mail_language(db, operator.id, payload.language)
             mailer.send_invite(db, email, link, by=operator.shown_name, language=language, days=payload.days)
             sent = True
             # Whoever comes through this link proved the address.
