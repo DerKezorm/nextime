@@ -469,7 +469,7 @@ def on_paired(holder: Holder, device: ModuleDevice) -> None:
             return
         try:
             letter = nexgeraete.notices.letter(
-                nexpost.letters, mail, device, language=mailer.language_for(db, row),
+                nexpost.letters, mail, device, language=kontenpost.mail_language(db, row.id),
                 link=kontenpost.link_for(db, mail), time_zone=kontenpost.zone_for(row),
             )
         except (nexpost.MailError, ValueError) as exc:

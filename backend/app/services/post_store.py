@@ -150,15 +150,15 @@ class PostStore:
 
     def recipient(self, account: object) -> Recipient | None:
         """Where nextime writes to an account: its address while it counts, in its language and its time zone."""
-        from . import display, mailer
+        from . import display, kontenpost
 
         row = self.db.get(Account, int(account)) if str(account).isdigit() else None  # type: ignore[call-overload]
         if row is None or not row.email or not row.email_confirmed:
             return None
         zone = str(getattr(display.zone_of(row), "key", "") or "")
-        # The account's own language first (the app writes the words, ``app_letters.write`` names it in the mail);
-        # without one the language nextime's mails take (the browser's at the last sign-in, the operator's).
-        return Recipient(row.email, row.language or mailer.language_for(self.db, row), row.shown_name, zone)
+        # The language of every mail to the account (konten 1.2.0): its own, its browser's at the last sign-in, the
+        # operator's (``kontenpost.mail_language``).
+        return Recipient(row.email, kontenpost.mail_language(self.db, row.id), row.shown_name, zone)
 
     @staticmethod
     def _item(row: MailOutbox) -> OutboxItem:

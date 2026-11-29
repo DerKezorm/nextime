@@ -158,8 +158,6 @@ def test_no_word_of_another_app_is_left_in_the_frame() -> None:
     # Spaces, boards, teams and AI keys belong to nexlore and nexcanvas; nextime has none of them.
     import re
 
-    from app.services import mailer
-
     app_dir = Path(__file__).resolve().parents[1] / "app"
     foreign = re.compile(r"\bAI (key|list)\b|\bboards?\b|\bteams?\b|Bereich|\{space\}|\bspace=|to the space \"", re.IGNORECASE)
     found = [
@@ -171,6 +169,6 @@ def test_no_word_of_another_app_is_left_in_the_frame() -> None:
     # The mails come from the shared post module: its invitation names no space either.
     from app.vendor import nexpost
 
-    for language in mailer.MAIL_LANGUAGES:
+    for language in nexpost.letters.LANGUAGES:
         invite = nexpost.letters.texts(language)["invite"]
         assert isinstance(invite, dict) and all("space" not in str(text).lower() for text in invite.values())

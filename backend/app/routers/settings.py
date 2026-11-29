@@ -20,9 +20,10 @@ from ..errors import error
 from ..models import Account as AccountRow
 from ..security import encrypt_secret
 from ..services import accounts, backup_hooks, mailer, mounts, settings_service, storage
+from ..services.konten_store import KontenStore
 from ..services.oidc_store import SqlStore
 from ..services.post_store import PostStore
-from ..vendor import nexpost
+from ..vendor import nexkonten, nexpost
 from ..vendor.nexoidc import authentik
 from ..vendor.nexpost import api as nexpost_api
 from ..vendor.nexsicherung.model import TIME as TIME_PATTERN
@@ -241,10 +242,15 @@ def mail_test(payload: TestMailIn, operator: OperatorAccount, db: DbSession) -> 
     to = payload.to.strip()
     if not accounts.EMAIL_PATTERN.match(to):
         raise error("invalid_email", "This is not a mail address.", 422)
-    # In the language of whoever receives it, as the invitation: an account with this address, else the operator's
-    # own language, else the page's, else English.
+    # In the language of whoever receives it: an account with this address (its own, its browser's), else the
+    # operator's own language, else the page's, else the operator's browser's, else the server's (konten 1.2.0: the
+    # oldest operator's), else English.
     known = db.scalar(select(AccountRow).where(func.lower(AccountRow.email) == to.lower()).limit(1))
-    language = mailer.language_for(db, known, *mailer.languages(operator, payload.language))
+    receiver = (known.language, known.browser_language) if known is not None else ()
+    language = nexpost.letters.language_for(
+        *receiver, operator.language, payload.language, operator.browser_language,
+        *nexkonten.profiles.mail_languages(KontenStore(db), None),
+    )
     try:
         # The post module's test mail (post 1.1.0): the app's logo, the same in every app.
         nexpost.outbox.test_mail(PostStore(db), to, language=language)

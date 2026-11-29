@@ -84,11 +84,11 @@ describe('TIME-3 the section "Darstellung"', () => {
     // As in nexnotes, the language travels with the account and stands in the profile, with its hint; the time zone
     // stands under it (E14), with the sentence on zones.
     await render(<AuthProvider><App /></AuthProvider>, '/settings/profile')
-    // The field of the shared account module (`PAGES.profile`, "Sprache") with nextime's hint joined to it.
+    // The field of the shared account module (`FIELDS.language`, "Sprache") with its hint joined to it (konten 1.2.0).
     const select = box.querySelector<HTMLSelectElement>('#profile [data-testid="language-select"]')!
     expect(box.querySelector(`label[for="${select.id}"]`)!.textContent).toBe('Sprache')
     const hints = (select.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent)
-    expect(hints).toContain(i18n.t('me.looks.languageHint'))
+    expect(hints).toContain(i18n.t('account.languageHint'))
     const zone = box.querySelector<HTMLSelectElement>('#profile #display-zone')!
     expect(zone.options[0].textContent).toMatch(/^wie das Gerät \(.+\)$/)
     const zoneHints = (zone.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent)

@@ -1,7 +1,8 @@
 """The mails of the shared account module, through the shared post module: the account module says what to send
 (``nexkonten.Mail``), this builds the link from the public address and the token and puts the letter into the outbox
-(``services/post_store.py``). The language is the account's, else its browser's at the last sign-in, else the first
-operator's, else English (``mailer.language_for``).
+(``services/post_store.py``). The language is the chain of the account module (konten 1.2.0, ``mail_language``):
+the account's own, else its browser's at the last sign-in, else the operator's own, else the operator's browser's,
+else English.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 from ..models import Account
 from ..vendor import nexkonten, nexpost
 from . import mailer, settings_service
+from .konten_store import KontenStore
 from .post_store import PostStore
 
 logger = logging.getLogger("nextime.mail")
@@ -25,6 +27,15 @@ PAGES = {
 }
 #: The page the mail "New sign-in" leads to (its button "See signed-in devices", konten 1.0.0): Security.
 SECURITY_PAGE = "/settings/security"
+
+
+def mail_language(db: Session, account_id: int | str | None) -> str:
+    """The language of a mail to this account (None or an unknown id: an invitation to somebody without an account),
+    the same in every app (konten 1.2.0, post 1.2.0): the account's own, its browser's, the operator's own, the
+    operator's browser's (the oldest operator still active), the first the post module has texts for; else English."""
+    store = KontenStore(db)
+    account = store.get_account(account_id) if account_id is not None else None
+    return nexpost.letters.language_for(*nexkonten.profiles.mail_languages(store, account))
 
 
 def link_for(db: Session, mail: nexkonten.Mail) -> str:
@@ -58,8 +69,8 @@ def deliver_now(db: Session, mail: nexkonten.Mail) -> None:
     back, so that no link stays behind that nobody got."""
     if not mailer.configured(db):
         raise mailer.MailError("mail_off", "No mail server is set up.")
-    account = db.get(Account, int(mail.account_id)) if str(mail.account_id).isdigit() else None
-    letter = nexpost.letters.from_account_mail(mail, language=mailer.language_for(db, account), link=link_for(db, mail))
+    letter = nexpost.letters.from_account_mail(mail, language=mail_language(db, mail.account_id),
+                                               link=link_for(db, mail))
     mailer.deliver_now(db, letter)
 
 
@@ -69,7 +80,7 @@ def queue(db: Session, mail: nexkonten.Mail | None, *, by: str = "", where: str 
     if mail is None or not mailer.configured(db):
         return False
     account = db.get(Account, int(mail.account_id)) if str(mail.account_id).isdigit() else None
-    language = mailer.language_for(db, account)
+    language = mail_language(db, mail.account_id)
     try:
         letter = nexpost.letters.from_account_mail(mail, language=language, link=link_for(db, mail), by=by,
                                                    where=where, days=days, time_zone=zone_for(account))

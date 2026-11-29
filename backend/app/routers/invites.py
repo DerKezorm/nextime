@@ -49,7 +49,8 @@ class InviteIn(BaseModel):
     display_name: str = Field(default="", max_length=200)
     role: str = Field(default=MEMBER, max_length=16)
     send: bool = False
-    #: The language the operator's page shows: the mail's, when neither the receiver nor the operator has one.
+    #: The language the operator's page shows. Since konten 1.2.0 the mail takes the operator's language (the same in
+    #: every app) and no longer reads it; the field stays so that pages and scripts of before still go through.
     language: str = Field(default="", max_length=16)
 
 
@@ -128,7 +129,8 @@ def invite(payload: InviteIn, request: Request, operator: OperatorAccount, db: D
     sent = False
     if payload.send:
         try:
-            language = mailer.language_for(db, None, *mailer.languages(operator, payload.language))
+            # To somebody without an account: the operator's language (konten 1.2.0, the same in every app).
+            language = kontenpost.mail_language(db, None)
             mailer.send_invite(db, email, link, by=operator.shown_name, language=language, days=payload.days)
             sent = True
             # Whoever comes through this link proved the address.
@@ -209,7 +211,8 @@ def accept(token: Token, payload: AcceptIn, request: Request, response: Response
         email = payload.email.strip() or (invitation.email if invitation is not None else "")
         accepted = invites.accept_invite(
             store, token, display_name=payload.display_name, username=name, email=email, password=payload.password,
-            language="", mail=kontenpost.can_mail(db),
+            # The invitation chooses no language: the new account follows its browser (konten 1.2.0).
+            language="", browser=request.headers.get("accept-language", ""), mail=kontenpost.can_mail(db),
             proven=bool(mailed_to and email.lower() == mailed_to.lower()),
         )
     except nexkonten.AccountError as exc:
