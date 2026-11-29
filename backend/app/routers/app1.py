@@ -126,8 +126,8 @@ def hello() -> geraete_api.NexgeraeteHello:
 #: ``POST pairing/{id}/key``, ``POST pairing/code``, ``POST devices``, ``DELETE devices/{id}``, ``PATCH device``,
 #: ``DELETE device``, ``DELETE push``, ``GET``/``PUT push/kinds``; the pickups behind the sign-in brake of konten
 #: (pot ``app-pairing:<sender>``, EC-3), after each new device the mail "Neue Anmeldung" (G29) and ``security`` to the
-#: account's other devices. Mounted after ``router``: its ``GET devices`` keeps the old form; ``PUT push`` is
-#: nextime's alone (``skip``, G62), the module leaves its own out.
+#: account's other devices. ``GET devices`` is the module's since geraete 0.1.7 (oldest first without ``X-Nex-App``,
+#: G67); ``PUT push`` is nextime's alone (``skip``, G62), the module leaves its own out.
 module_router = geraete_api.app_router(
     config=geraete.CONFIG,
     store=geraete.store,
@@ -173,14 +173,6 @@ def me(found: Device_) -> dict[str, Any]:
             "server_id": fields["server_id"],
             "calendar_account": _calendar_account(db, found.device.id),
         }
-
-
-@router.get("/devices", summary="The account's paired iPhones and iPads")
-def list_devices(found: Device_) -> list[dict[str, Any]]:
-    """In the order of before (the oldest first), each as the module shows it, ``this`` marked."""
-    with SessionLocal() as db:
-        return [nexgeraete.devices.entry(geraete.device_of(row), found.device.id)
-                for row in appdevices.of_account(db, found.account.id)]
 
 
 class PushIn(BaseModel):

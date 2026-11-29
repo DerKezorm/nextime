@@ -255,6 +255,12 @@ def test_TIME29_AC7_another_own_device_comes_in_under_its_own_name(client: TestC
     assert names == ["Mika's iPhone", "iPad"]
     listed = call("GET", "/devices", pad.json()["token"]).json()
     assert [row["this"] for row in listed] == [False, True]
+    # geraete 0.1.7 (G67): the list is the module's; the TestFlight app (no ``X-Nex-App``) keeps the oldest first above,
+    # an app built on NexKonto gets the newest first as everywhere.
+    with app_client() as ipad:
+        on_module = ipad.get("/api/app/1/devices", headers={**bearer(pad.json()["token"]),
+                                                            "X-Nex-App": "nextime-ios/0.4 (iPad; iOS 26)"})
+    assert [row["this"] for row in on_module.json()] == [True, False]
 
 
 # --- me (follow-up 8) -----------------------------------------------------------------------------------------------

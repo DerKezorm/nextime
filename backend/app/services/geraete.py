@@ -116,6 +116,8 @@ CONFIG = AppConfig(
     legacy_kinds=(KIND_CHANGED,),
     server_id=_server_id,
     app_store_url="",
+    # geraete 0.1.7 (G67): the TestFlight app before the module (no ``X-Nex-App``) lists the oldest first, as before.
+    oldest_first_without_header=True,
 )
 
 #: How far the module's clock is ahead of the real one (the contract tests move it; never in operation).
