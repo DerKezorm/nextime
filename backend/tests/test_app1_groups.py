@@ -45,7 +45,7 @@ def test_the_birthdays_of_nexfolk_name_their_partner_and_other_calendars_none(cl
 
 
 def test_the_eye_of_an_area_and_of_my_tasks_from_the_app(client: TestClient, account: Account,
-                                                         both: dict[str, Any]) -> None:  # noqa: F811
+                                                         both: dict[str, Any]) -> None:
     fake: tasks_side.Fake = both["tasks"]
     fake.spaces = [{"id": "s-home", "name": "Zuhause"}, {"id": "s-work", "name": "Arbeit"}]
     fake.lists = [{"id": "l-home", "space_id": "s-home", "space_name": "Zuhause", "name": "Haus", "sections": []},
@@ -72,7 +72,7 @@ def test_the_eye_of_an_area_and_of_my_tasks_from_the_app(client: TestClient, acc
 
 
 def test_the_eye_of_my_deadlines_from_the_app(client: TestClient, account: Account,
-                                              both: dict[str, Any]) -> None:  # noqa: F811
+                                              both: dict[str, Any]) -> None:
     device = pair(client)
     assert ops(device["token"], {"ref": ref(), "op": "deadlines_hide", "hidden": True})[0]["state"] == "done"
     assert call("GET", "/deadlines", device["token"], params={"to": "2026-12-31"}).json()["hidden"] is True
