@@ -6,10 +6,24 @@ this text; a change raises `api` or is agreed on both sides first. It follows ne
 token, `hello`, `me`, `changes` with `wait`, the same errors, the same browser pages. What differs, and why, is listed
 in "Differences from nexnotes" at the end.
 
-Status: draft 0.8 (01.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
-`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4; none
-released yet). Parts marked **later** are named so that later stages dock on; the server does not have them yet and
-`hello.features` does not name them.
+Status: draft 0.9 (01.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
+`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4, 0.9 with nextime 0.6.0; none
+released yet). Every part named **later** before 0.9 is built now; `hello.features` names each.
+
+Changes in 0.9 (01.12.2026, nextime 0.6.0, the server round for stages 5 to 8 of the app; every call of 0.8 answers
+as before):
+- `member` (follow-up 1): the browser's member ways with the device token under `/api/app/1`, the same handlers with
+  the same rights, limits and errors (see "Member ways"); Google comes back into the app
+  (`POST /sources/google/start`, `nextime://google?ticket=…`, `POST /sources/google/finish`); new beside it
+  `GET /imports/{id}/state` (in the browser too).
+- `sync_more` (follow-up 2, rest): ops `answer`, `tick`, `calendar_order` (see "Writing").
+- `reminder_switches` (follow-up 5, rest): `GET`/`PUT /device/switches`, `me.switches`, `me.offers.relay_ok` (see
+  "Switches of this device").
+- `marks` (follow-up 6): op `mark`, every event carries `marks` (see "Marks").
+- `links` (follow-up 7): `/.well-known/apple-app-site-association`, „In der App öffnen“ in the web as
+  `nextime://open?…` (see "Links").
+- `calendar_account_claim` (follow-up 4): `POST /calendar-account/claim` takes over a calendar account set up from
+  the browser's profile before the app (TIMEIOS-20 AC-13).
 
 Changes in 0.8 (01.12.2026, nextime 0.5.4, the groups of the app's sidebar as the browser's: "Aus nexfolk",
 "Aus nextasks", "Aus nexpaper"; every call of 0.7 answers as before):
@@ -117,10 +131,11 @@ device token in api 1.
 `GET /api/app/1/hello` (no sign-in)
 
 ```json
-{"app": "nextime", "api": 1, "min_api": 1, "version": "0.5.4", "sign_in": ["password", "oidc"],
+{"app": "nextime", "api": 1, "min_api": 1, "version": "0.6.0", "sign_in": ["password", "oidc"],
  "features": ["pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
               "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
-              "attachments", "trash", "groups"], "pairing": ["qr", "code", "browser", "icloud"]}
+              "attachments", "trash", "groups", "member", "sync_more", "reminder_switches", "marks", "links",
+              "calendar_account_claim"], "pairing": ["qr", "code", "browser", "icloud"]}
 ```
 
 The app speaks `api` 1. If `min_api` > 1 the app says "update the app"; if `api` < 1 it says "update the server"
@@ -129,7 +144,7 @@ The app speaks `api` 1. If `min_api` > 1 the app says "update the app"; if `api`
 that is not this JSON, means "no nextime at this address" (TIMEIOS-4 EC-3).
 
 `features` names the parts of this interface the server has. The app hides what the server does not name and says
-"update the server" for that part. Later parts add their name (see "Later").
+"update the server" for that part. Later parts add their name.
 
 ## Pairing
 
@@ -201,15 +216,18 @@ then. `avatar` is when the picture was set (empty for none); the picture is `GET
 ## The own device
 
 - `GET /api/app/1/me` → `{"account", "device", "display", "language", "limits", "offers", "server_id",
-  "calendar_account"}`:
+  "calendar_account", "switches"}`:
   - `display`: as the browser's Settings › My account › Appearance, `{"week_start": 0–6 (0 Sunday), "week_numbers",
     "clock": "auto"|"24"|"12", "time_zone": ""|IANA, "home_zone", "merge_duplicates", "month_style": "dot"|"tint"}`
     (TIMEIOS-2 AC-11, TIMEIOS-19).
   - `language`: the account's chosen language (`de`, `en`) or empty (the app follows iOS anyway, G7).
   - `limits`: `{"ops": 50, "changes_page": 500, "wait_seconds": 25, "title_chars": 200, "notes_chars": 10000,
     "location_chars": 2000, "upload_mb", "trash_days"}` (the web's limits, TIME-29 AC-8).
-  - `offers`: `{"push": bool}`: whether the server sends through the push relay (the operator may switch it off);
-    see "Notifications".
+  - `offers`: `{"push": bool, "relay_ok": bool}`: whether the server sends through the push relay (the operator may
+    switch it off); `relay_ok` (0.9): the relay answered its health check (`GET /health` → `200`, asked every ten
+    minutes, `false` before the first answer), so notifications of changes and nudges can arrive (TIMEIOS-20 EC-13).
+    See "Notifications".
+  - `switches` (0.9): `{"reminders": bool, "notifications": bool}` of this device, see "Switches of this device".
   - `server_id`: a fixed mark of this server (16 hex characters), the same for every account and call.
   - `calendar_account`: see "Calendar account on this device".
 - `DELETE /api/app/1/device` → `204`: the device disconnects itself (TIMEIOS-4 AC-11, follow-up 9): the token goes, the
@@ -234,6 +252,14 @@ count that device as one that reminds.
 - `calendar_account` in `/me`: `null` (none for this device) or `{"id", "name", "set_up": bool, "last_seen_at"}`;
   `set_up` turns true once the profile signed in for the first time (TIME-20 EC-7). The app shows „eingerichtet“
   (AC-13) or „Auf diesem iPhone nicht eingerichtet.“ (AC-12).
+- `POST /api/app/1/calendar-account/claim {"device_id"?}` (0.9, feature `calendar_account_claim`, TIMEIOS-20 AC-13):
+  the profile from the browser was installed on this device before the app; the app sees a calendar account of this
+  server among the device's calendars and says so. The profile carries no mark of its device, so the server takes the
+  account's calendar-account device that signed in at least once, fits the app device's kind (`ios`: iPhone,
+  `ipados`: iPad, `mac`: Mac) and no app device has yet → `200 {"calendar_account": {…as in /me}}`, linked like one
+  set up from the app (no alarms there from now on). Several fit: `409 calendar_account_choose` with
+  `devices: [{"id", "name", "last_seen_at"}]` (the most recently used first): the app asks the person and sends
+  `device_id`. None: `404 not_found`.
 - `DELETE /api/app/1/calendar-account` → `204`: "Entfernen, auch aus Apple Kalender" (EC-15): the calendar-account
   device is locked out like „Aussperren“ in the browser (TIME-20 AC-5); the app then says how to delete the profile.
   For "Entfernen, Apple Kalender behalten" the app only calls `DELETE /device`: the link goes with the app device, the
@@ -304,7 +330,7 @@ The cursor is an opaque string; the app keeps it as it came and never builds one
     occurrences of a series whose state differs from the series' (by the original start, as everywhere). Only where
     the account connected the calendar's source (its addresses there) or for an invitation entered from a mail into
     an own calendar, as in the browser (TIME-18); never in a "busy only" calendar. Answering comes with op `answer`
-    (**later**, TIMEIOS-16).
+    (0.9, TIMEIOS-16).
 - **removed**: an event that is gone from a calendar (deleted, moved to another calendar, a series' last occurrence
   gone, a free event in a busy-only calendar): `{"kind": "event", "calendar_id", "href", "trashed"}`. `trashed`
   (0.5): `true` when the event lies in the account's trash or the owner's now (deleted here, in the browser, by the
@@ -421,7 +447,18 @@ connection or a restart never doubles anything). The server keeps the answers 30
 - Collections keep the browser's rules (TIME-13): `name_missing`, `name_too_long` (with `max`),
   `collection_name_taken` (the same name in any case), `calendar_unknown` (a calendar the account does not see),
   `collection_gone` (not the account's, or deleted: for `collection_change`), `invalid_input`.
-- Later in the same queue (**later**, names fixed now): `answer` (invitation), `tick` (nextasks), `calendar_order`.
+- **answer** (0.9, `sync_more`, TIMEIOS-16): `id`, `answer` (`accepted`, `tentative`, `declined`), `scope` (`all`,
+  `this`), `occurrence`, `etag` → `done` with `event` (its `invitation` and `waiting`). As
+  `POST /api/events/{id}/answer` (TIME-18), also when made offline: an invitation changed or cancelled meanwhile shows
+  its new state; the same answer twice sends one. The browser's codes otherwise (`not_found`, `invalid_input` …).
+- **tick** (0.9, `sync_more`, TIMEIOS-17): `task` (the id of a task of `tasks`), `done`, `title`? → `done` with
+  `tick` = `{"id", "task_id", "done", "state": "sent"|"waiting"|…, "waiting", "problem"}`. As
+  `POST /api/tasks/{id}/tick` (TIME-25); the op's `ref` is the tap's `ref` (the same tap twice is one); while nextasks
+  is away it waits and goes later. Refused `nextasks_not_connected`, `nextasks_not_found`, the browser's codes of
+  nextasks otherwise.
+- **calendar_order** (0.9, `sync_more`, TIMEIOS-15 AC-6): `ids` (calendars of one group, each once, in the new order)
+  → `done`. As `PUT /api/calendars/order` (`invalid_order` else); the new order comes with `calendars` in `changes`.
+- **mark** (0.9, `marks`): `id`, `mark` (`alarm` or `leave_off`), `on` → `done` with `event`. See "Marks".
 
 **Who wins** (TIME-29 AC-2, TIME-5 EC-2): the change that reaches the server later counts, whatever the clock of the
 device said (EC-13). A change whose `etag` is older than the event's version still goes through; the account whose
@@ -509,8 +546,21 @@ browser: the app then says „an einem anderen Gerät“). One conflict per even
   - Nothing of the account's own changes; nothing after the account lost the calendar or switched it off (checked
     again before each try). A failure is tried again after 1, 5, 15 and 60 minutes; `410` drops the ticket (and the
     alerts) of the device; `400`, `403`, `413` give the message up.
-- Reminders never go through the relay (G6): the app plans them itself from its copy. Switches „Erinnern“ and
-  „Mitteilungen“ per app device and the app devices in the browser's list of TIME-21 stay **later**.
+- Reminders never go through the relay (G6): the app plans them itself from its copy. The switches „Erinnern“ and
+  „Mitteilungen“ per app device: see "Switches of this device" (0.9).
+
+### Switches of this device (0.9, `reminder_switches`; TIMEIOS-20 AC-5, AC-6, AC-12, EC-13)
+
+- `GET /api/app/1/device/switches` → `{"reminders", "notifications", "relay_ok"}`; `PUT /api/app/1/device/switches
+  {"reminders"?, "notifications"?}` → the same. Both on by default.
+- `reminders`: „Auf diesem Gerät erinnern“. The app plans its reminders itself and follows its own switch; the server
+  keeps it so that app and browser show the same.
+- `notifications`: „Mitteilungen“, the module's kind `changes` of this device (one truth with `GET`/`PUT /push/kinds`):
+  off, no notifications of changes of shared calendars reach this device; the silent nudge goes on.
+- The browser lists the devices with the app under Settings › Notifications › „Geräte mit Erinnerungen“ and switches
+  „Erinnern“ there too (`PUT /api/reminders/apps/{id}`, `GET /api/reminders` names them in `apps`); the kinds per
+  device stay on the module's card „Mitteilungen auf deinen Geräten“. A change from either side reaches the other
+  with the next `changes` (the cursor moves).
 
 ## People (0.4, TIMEIOS-9)
 
@@ -531,8 +581,8 @@ an owner's `avatar` changed).
 - `GET /api/app/1/tasks?to=<YYYY-MM-DD>[&from=<YYYY-MM-DD>][&previews=true]` → exactly the browser's `GET /api/tasks`
   for the account: `{"connected", "hidden", "problem", "tasks": [...], "areas": [...], "notices": [...], "level"}`
   (`notices` and `level` only when connected; fields as nextime's web
-  gets them, TIME-25). Without `from` the overdue ones come too; at most about a year at once. Ticking off stays
-  **later** (op `tick`, TIMEIOS-17).
+  gets them, TIME-25). Without `from` the overdue ones come too; at most about a year at once. Ticking off: op `tick`
+  (0.9, TIMEIOS-17).
 - `GET /api/app/1/deadlines?to=<YYYY-MM-DD>[&from=<YYYY-MM-DD>]` → exactly the browser's `GET /api/deadlines`:
   `{"connected", "hidden", "problem", "deadlines": [{"id", "document_id", "kind", "what", "title", "sender",
   "amount", "currency", "note", "day", "status", "link"}]}`; to look at only.
@@ -645,23 +695,65 @@ answers anew (the app then follows).
   with the text as title), `end_before_start`, `no_title`, `title_too_long` (over 200), `length_without_time`. With
   `empty` and `no_date` every other field is `null`.
 
-## Later (names fixed, not built)
+## Member ways (0.9, `member`; TIMEIOS-15 to 19, 28)
 
-So that later stages dock on; each comes with its name in `hello.features`.
+The browser's handlers once more under `/api/app/1` with the device's token (as nexmail 0.37.0 does): the same
+function, so the same rights, limits, answers, errors and status codes as the browser's route named beside it. Under
+`/api/app/` only the device's token counts and elsewhere only the browser's session (decided by the address, not by
+what comes along): a cookie opens no way of the app, a token none of the browser.
 
-- `member` (follow-up 1, TIMEIOS-13 to 19, 28): the browser's member ways with the device token — profile and picture
-  (`PUT /profile`, `PUT`/`DELETE /avatar`; `GET /avatars/{id}` is there since 0.4), display (`PUT /display`), devices (built), calendars
-  and accounts (create, change, order, delete; iCloud/CalDAV/subscription with check and preview; holidays; reconnect,
-  disconnect), Google with the sign-in led back into the app, shares and guest links, invitations
-  (`POST /events/{id}/answer`), nextasks connection, import, export and move as jobs, `GET /upcoming` (the trash is
-  there since 0.5).
-- `sync_more` (follow-up 2, rest): ops `answer`, `tick`, `calendar_order`.
-- `reminder_switches` (follow-up 5, rest): switches „Erinnern“ und „Mitteilungen“ per app device;
-  `offers.relay_ok` (the server reaches the relay). The reminders themselves are there since 0.5.
-- `marks` (follow-up 6): marks per person and event that travel: `alarm` (Wecker, TIMEIOS-21), `leave_off` („Los um“
-  off, TIMEIOS-22).
-- `links` (follow-up 7): `GET /.well-known/apple-app-site-association` for `/day?…&event=…`, `/calendar/*`; the
-  browser's „In der App öffnen“.
+| `/api/app/1/…` | as the browser's | for |
+|---|---|---|
+| `PUT /profile` | `PUT /api/me/profile` | the display name; username and address need the password and stay in the browser (refused without it) |
+| `PUT`/`DELETE /avatar` | `PUT`/`DELETE /api/auth/avatar` | the own picture (the body), TIMEIOS-19 |
+| `PUT /display`, `PUT /language` | `PUT /api/me/display`, `PUT /api/me/language` | Appearance (`invalid_display` with `field`) |
+| `GET`/`POST /calendars`, `PUT /calendars/order`, `PATCH`/`DELETE /calendars/{id}` | `/api/calendars…` | calendars by group, make, change (name, colour, symbol, background, „Tage hervorheben“, default, defaults), order, into the trash |
+| `PUT /calendars/{id}/reminder` | `PUT /api/reminders/calendars/{id}` | the account's default reminder of a calendar |
+| `GET`/`PUT /calendars/{id}/notify` | `/api/calendars/{id}/notify` | „Mitteilung, wenn andere hier etwas ändern“ |
+| `GET /sources`, `POST /sources/dav`, `GET`/`PUT /sources/holidays`, `POST /sources/subscriptions/preview`, `POST /sources/subscriptions`, `POST /sources/notices/{id}`, `GET`/`PUT /sources/{id}/calendars`, `DELETE /sources/{id}/calendars/{calendar}`, `POST /sources/{id}/reconnect`, `POST /sources/{id}/refresh`, `PUT /sources/{id}/link`, `DELETE /sources/{id}` | `/api/sources…` | iCloud and CalDAV (checked at once, the calendars to choose), subscription with preview, holidays and school holidays, choosing, reconnecting, refreshing, disconnecting |
+| `GET /shares`, `GET /shares/people`, `DELETE /shares/notices/{id}`, `GET /calendars/{id}/sharing`, `PUT`/`DELETE /calendars/{id}/sharing/{person}`, `PUT`/`DELETE /calendars/{id}/guest-link`, `POST /calendars/{id}/guest-link/renew`, `POST /calendars/{id}/leave` | the same under `/api` | shares and guest links, TIMEIOS-16 |
+| `GET /invitations`, `POST /events/{id}/answer` | `GET /api/invitations`, `POST /api/events/{id}/answer` | open invitations, answering online (offline: op `answer`) |
+| `GET`/`PUT`/`DELETE /nextasks`, `GET`/`PUT /nextasks/areas`, `GET`/`PUT`/`DELETE /nexpaper` | the same under `/api` | connecting with address and key |
+| `GET /calendars/{id}/export.ics`, `GET /export.zip` | the same under `/api` | export |
+| `POST /imports` (the file as the body, `?name=`), `GET /imports/{id}[?calendar_id=]`, `POST /imports/{id}/apply`, `GET /imports/{id}/state` | `/api/imports…` | import as a job: `apply` answers `202` while it runs; `state` → `{"state": "ready"\|"running"\|"done"\|"failed", "done", "total", "problem", "result"}` (new in the browser too) |
+| `GET /moves`, `GET`/`POST /calendars/{id}/move`, `GET /moves/{client_ref}` | the same under `/api` | moving from iCloud or Google as a job with its state |
+| `GET /upcoming?calendars=&zone=&offset=&limit=&background=&from=` | `GET /api/search/upcoming` | the column „Kommende Termine“, TIMEIOS-28 |
+
+What changes through these ways reaches `changes` as any change does (the cursor moves, `wait` and the nudge wake).
+
+**Google from the app** (TIMEIOS-15): `POST /api/app/1/sources/google/start {"source_id"?}` → `{"url", "return":
+"nextime://google"}` (`source_id`: reconnect that source; `409 google_not_ready` without the operator's set-up). The
+app opens `url` in the system's sign-in sheet (callback scheme `nextime`). Google comes back to the server, which leads
+on to `nextime://google?ticket=<ticket>`; then `POST /api/app/1/sources/google/finish {"ticket"}` →
+`{"google", "source", "choose", "sources"}`: `google` empty when connected (`choose` names the new source whose
+calendars to choose with `GET`/`PUT /sources/{id}/calendars`), else as the browser's way back says it (`expired`,
+`denied`, `failed`, `other_account`, `exists`, `reconnected` with `source`); `sources` as `GET /sources`. Only the
+device that started finishes: another device's ticket, a used one or one older than ten minutes answer `expired`.
+So a link somebody else signs in with never connects their Google to the account of whoever started.
+
+## Marks (0.9, `marks`; TIMEIOS-21 AC-8, TIMEIOS-22 AC-11, EC-10)
+
+Every event in `changes` and in the answers of `ops` carries `marks`: the account's own marks, sorted, `[]` for none:
+`alarm` (the alarm clock of an important event) and `leave_off` („Los um“ switched off for it). They are the
+person's alone, for the whole series (as the reminders), with any right to see the event (also "read" and "busy
+only"); the web does not show them. Op `mark` (`id`, `mark`, `on`) sets or takes one: each mark on its own, so two
+devices setting different marks take nothing from each other. A change moves the cursor (the event comes again; for
+other accounts with the calendar unchanged) and wakes `wait` and the nudge of this account; the same mark twice
+changes nothing. One the account does not see: `not_found`; another mark or no `on`: `invalid_input`. An event gone
+for good takes its marks along.
+
+## Links (0.9, `links`; TIMEIOS-29)
+
+- `GET /.well-known/apple-app-site-association` (no sign-in; `Cache-Control: public, max-age=3600`): for the apps in
+  `NEXTIME_APPLE_APP_IDS` (default `6KQSFL9GA3.dev.nexapps.nextime`; empty: `404`, links stay in the browser) the
+  addresses that open in the app: an event's fixed address `/day?day=…&event=…[&occurrence=…]` (the `web_url` of
+  `/api/v1`) and a calendar's page `/calendar/<id>`. Before them, kept in the browser: guest links `/abo/*`, the
+  calendar account's setup `/setup/*`, the app's sign-in `/app-connect`, `/api/*`. Universal Links work only for
+  addresses the app was built with (V1: one address).
+- „In der App öffnen“ / "Open in the app": on an iPhone or iPad the event's panel in the web offers
+  `nextime://open?server=<origin>&day=<YYYY-MM-DD>&event=<id>[&occurrence=<original start>]` (`day` is the day of the
+  event's or occurrence's start), also for servers the app's Universal Links do not cover. The app opens the event in
+  the account of that server (TIMEIOS-29 AC-1, AC-8, EC-1, EC-3) or says the server is not connected there.
 
 ## Browser: devices (TIME-29 AC-4, AC-7)
 
@@ -699,7 +791,7 @@ Only where a calendar needs it:
    not under Connections: TIME-29 AC-7 and TIMEIOS-4 AC-3 put it there. The QR dialog's step 2 names „Server
    hinzufügen“, the button of the app (nexnotes' web still says „Server verbinden“).
 7. **No device token on the browser's routes** in api 1 (nexnotes takes it for attachments); attachments (0.5) and
-   the member ways come as `/api/app/1/…` routes that do what the browser's do.
+   the member ways (0.9) come as `/api/app/1/…` routes that do what the browser's do.
 8. Token prefix `ntd_`, schemes `nextime://connect` and `nextime://connected`.
 9. **A silent nudge on every change** of the account (`quiet`, 0.2): nexnotes sends only notifications with text;
    the calendar app keeps widgets and its copy current in the background (TIMEIOS-5 AC-12).

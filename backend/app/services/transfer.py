@@ -1017,8 +1017,8 @@ def _find_import(db: Session, account: Account, import_id: str) -> ImportFile:
 
 
 def import_status(db: Session, account: Account, import_id: str) -> dict[str, Any]:
-    """Der Stand eines Imports zum Nachfragen, ohne ihn zu starten (``ready`` vor dem Übernehmen); für die App, deren
-    Auftrag weiterläuft, während sie im Hintergrund ist (Vertrag 0.9)."""
+    """The state of an import to ask for without starting it (``ready`` before it is taken); for the app, whose job
+    goes on while it is in the background (contract 0.9)."""
     return _status(_find_import(db, account, import_id))
 
 

@@ -1,8 +1,8 @@
-"""Die Wege der Mitglieder für die App (``/api/app/1`` 0.9, Feature ``member``, Folge 1): Zweitschriften der Handler
-des Browsers mit dem Geräte-Token, und „Weiter zu Google“ mit Rückleitung in die App.
+"""The member ways for the app (``/api/app/1`` 0.9, feature ``member``, follow-up 1): the browser's handlers a second
+time with the device's token, and "Continue to Google" led back into the app.
 
-Gegenproben: ein Cookie öffnet keinen Weg der App, ein Geräte-Token keinen des Browsers; der Rückweg von Google ist
-nur für das Gerät, das begann.
+Counter-checks: a cookie opens no way of the app, a device token none of the browser; Google's way back is only for
+the device that started.
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ from app.services import google, transfer
 
 from .calendar_helpers import make_calendar
 from .conftest import make_account, new_client
+from .remote_helpers import dav_server, quiet_world  # noqa: F401 - the fixtures
 from .test_avatars import photo
 from .test_time16 import _google_calendar, _set_up, fake, remote  # noqa: F401 - the fixtures
 from .test_time24 import ics, vevent
 from .test_time29 import _fresh, app_client, bearer, call, pair  # noqa: F401
-from .remote_helpers import dav_server, quiet_world  # noqa: F401 - the fixtures
 
 
 def test_hello_names_member(client: TestClient) -> None:

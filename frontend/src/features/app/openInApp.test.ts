@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { offersApp, openInAppLink } from './openInApp'
 
-describe('TIMEIOS-29 "In der App öffnen" (contract 0.9, links)', () => {
+describe('TIMEIOS-29 "Open in the app" (contract 0.9, links)', () => {
   it('names the server, the day, the event and an occurrence of a series', () => {
     expect(openInAppLink('https://kalender.example.com', { id: 41, start: '2026-12-03T19:00', occurrence: null })).toBe(
       'nextime://open?server=https%3A%2F%2Fkalender.example.com&day=2026-12-03&event=41',

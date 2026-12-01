@@ -48,9 +48,9 @@ TIMEOUT = httpx.Timeout(20.0, connect=10.0)
 STATE_SECONDS = 600
 
 _states: dict[str, dict[str, Any]] = {}
-#: Rückwege der App (Vertrag 0.9, ``member``): Ticket → was Google zurückgab, für genau das Gerät, das begann.
+#: The app's ways back (contract 0.9, ``member``): ticket → what Google gave back, for exactly the device that started.
 _app_tickets: dict[str, dict[str, Any]] = {}
-#: Wohin die App nach Google zurückkehrt (``ASWebAuthenticationSession`` mit dem Schema ``nextime``).
+#: Where the app comes back after Google (``ASWebAuthenticationSession`` with the scheme ``nextime``).
 APP_RETURN = "nextime://google"
 _tokens: dict[int, tuple[str, float]] = {}
 _lock = threading.Lock()
@@ -237,11 +237,11 @@ def _post_token(db: Session, data: dict[str, str]) -> dict[str, Any]:
 
 
 def app_return(*, code: str, state: str, problem: str) -> str | None:
-    """Der Rückweg eines Starts aus der App: kein Cookie, kein Abschluss hier. Google's Antwort wartet unter einem
-    Ticket, das nur in den Link ``nextime://google?ticket=…`` geht; abschließen kann es nur das Gerät, das begann
-    (``app_finish`` mit seinem Token). So verbindet ein fremder Link, den jemand anderes zu Ende klickt, nie dessen
-    Google mit dem Konto des Angreifers (die Antwort landet auf dem Gerät des Klickenden, nicht beim Angreifer).
-    ``None``: kein Start der App, der Browser-Weg gilt."""
+    """The way back of a start from the app: no cookie, nothing finished here. Google's answer waits under a ticket that
+    goes only into the link ``nextime://google?ticket=…``; only the device that started can finish it (``app_finish``
+    with its token). So a link somebody else clicks through never connects their Google to the account of whoever
+    started it (the answer lands on the clicking person's device, not with the one who started). ``None``: no start
+    of the app, the browser's way counts."""
     with _lock:
         started = _states.get(state)
         if started is None or started.get("device") is None:
@@ -256,9 +256,9 @@ def app_return(*, code: str, state: str, problem: str) -> str | None:
 
 
 def app_finish(db: Session, account: Account, device_id: int, ticket: str) -> dict[str, Any]:
-    """Das Gerät schließt ab, was ``app_return`` aufhob: dieselbe Arbeit wie der Rückweg des Browsers
-    (``callback``), die Antwort als Felder statt als Adresse (``google``: ``expired``, ``denied``, ``failed``,
-    ``other_account``, ``exists``, ``reconnected`` oder leer; ``source``/``choose``: die Quelle)."""
+    """The device finishes what ``app_return`` kept: the same work as the browser's way back (``callback``), the
+    answer as fields instead of an address (``google``: ``expired``, ``denied``, ``failed``, ``other_account``,
+    ``exists``, ``reconnected`` or empty; ``source``/``choose``: the source)."""
     with _lock:
         waiting = _app_tickets.get(ticket or "")
         if waiting is not None and waiting["device"] == device_id:

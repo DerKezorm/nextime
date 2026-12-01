@@ -1,5 +1,5 @@
-"""Markierungen je Person und Termin, die zwischen den Geräten wandern (``/api/app/1`` 0.9, Feature ``marks``,
-Folge 6): ``alarm`` (Wecker, TIMEIOS-21 AC-8) und ``leave_off`` („Los um“ aus, TIMEIOS-22 AC-11)."""
+"""Marks per person and event that travel between the devices (``/api/app/1`` 0.9, feature ``marks``, follow-up 6):
+``alarm`` (the alarm clock, TIMEIOS-21 AC-8) and ``leave_off`` ("Los um" off, TIMEIOS-22 AC-11)."""
 
 from __future__ import annotations
 

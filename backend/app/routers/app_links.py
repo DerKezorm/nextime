@@ -9,8 +9,8 @@ the app ``/app-connect``, the start page, the settings, the API.
 
 The file is served without signing in and before the setup: Apple's servers fetch it, never a person. Whether a link
 really opens in the app decides the app: only for a server connected there (otherwise it hands the link back to the
-browser), and only for domains the app was built with. For other servers the event's panel in the web has „In der App
-öffnen“ (``nextime://open?…``).
+browser), and only for domains the app was built with. For other servers the event's panel in the web has "Open in
+the app" (``nextime://open?…``).
 """
 
 from __future__ import annotations

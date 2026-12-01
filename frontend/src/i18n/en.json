@@ -176,6 +176,7 @@
     "setup_used": "This code was used already.",
     "setup_expired": "This code has expired.",
     "https_required": "Calendar programs connect only over HTTPS.",
+    "calendar_account_choose": "Several calendar accounts fit here. Please choose one.",
     "invalid_right": "This right does not exist.",
     "collection_gone": "This collection is gone.",
     "collection_name_taken": "There is a collection of that name already.",

@@ -1,6 +1,6 @@
-"""Die übrigen Ops der Warteschlange (``/api/app/1`` 0.9, Feature ``sync_more``, Rest von Folge 2): ``answer``
-(Einladung, auch offline; TIMEIOS-16), ``tick`` (nextasks, TIMEIOS-17) und ``calendar_order`` (TIMEIOS-15 AC-6), je mit
-den Regeln und Codes des Browsers und einmal je ``ref``."""
+"""The remaining ops of the queue (``/api/app/1`` 0.9, feature ``sync_more``, rest of follow-up 2): ``answer``
+(an invitation, also offline; TIMEIOS-16), ``tick`` (nextasks, TIMEIOS-17) and ``calendar_order`` (TIMEIOS-15 AC-6),
+each with the browser's rules and codes and once per ``ref``."""
 
 from __future__ import annotations
 

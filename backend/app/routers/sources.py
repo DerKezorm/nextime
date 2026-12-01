@@ -208,7 +208,7 @@ def disconnect(source_id: int, account: Account, db: DbSession, drop_waiting: bo
 def google_callback(request: Request, db: DbSession, code: str = Query(default="", max_length=2000),
                     state: str = Query(default="", max_length=200),
                     error: str = Query(default="", max_length=200)) -> RedirectResponse:
-    # Ein Start aus der App (Vertrag 0.9) kehrt in die App zurück; abschließen kann nur das Gerät, das begann.
+    # A start from the app (contract 0.9) goes back into the app; only the device that started can finish it.
     back_to_app = google.app_return(code=code, state=state, problem=error)
     if back_to_app is not None:
         return RedirectResponse(back_to_app, status_code=303)

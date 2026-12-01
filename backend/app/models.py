@@ -892,16 +892,16 @@ class ReminderChoice(Base):
 
 
 class EventMark(Base):
-    """Die Markierungen einer Person an einem Termin (Vertrag der App 0.9, ``marks``): ``alarm`` (Wecker, TIMEIOS-21)
-    und ``leave_off`` („Los um“ aus, TIMEIOS-22). Nur für diese Person, für die ganze Serie wie die Erinnerungen; sie
-    wandern zwischen ihren Geräten. Das Web zeigt sie nicht. Keine Zeile: keine Markierung."""
+    """A person's marks at an event (contract of the app 0.9, ``marks``): ``alarm`` (the alarm clock, TIMEIOS-21) and
+    ``leave_off`` ("Los um" off, TIMEIOS-22). For that person only, for the whole series as the reminders; they travel
+    between the person's devices. The web does not show them. No row: no mark."""
 
     __tablename__ = "event_marks"
 
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), primary_key=True)
     account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True,
                                             index=True)
-    #: Die gesetzten Markierungen, jede einmal, sortiert.
+    #: The marks set, each once, sorted.
     marks: Mapped[Any] = mapped_column(JSON, default=list)
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
 
@@ -1146,9 +1146,8 @@ class AppDevice(Base):
     via: Mapped[str | None] = mapped_column(String(16), nullable=True)
     push_understands: Mapped[str | None] = mapped_column(Text, nullable=True)
     push_kinds: Mapped[str | None] = mapped_column(Text, nullable=True)
-    #: „Auf diesem Gerät erinnern“ (Vertrag 0.9, ``reminder_switches``, TIMEIOS-20 AC-6, AC-12): die App plant die
-    #: Erinnerungen selbst; der Schalter steht hier, damit App und Web dasselbe zeigen und „Nicht doppelt“ das Gerät
-    #: kennt. Ab Werk an.
+    #: "Auf diesem Gerät erinnern" (contract 0.9, ``reminder_switches``, TIMEIOS-20 AC-6, AC-12): the app plans its
+    #: reminders itself; the switch is kept here so that app and web show the same. On by default.
     reminders: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 

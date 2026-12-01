@@ -65,7 +65,7 @@ WAIT_RECHECK = 5.0
 FEATURES = ("pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
             "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
             "attachments", "trash", "groups", "member", "sync_more", "reminder_switches", "marks",
-            "links")
+            "links", "calendar_account_claim")
 
 
 def _refusal(refusal: Refusal, request: Request | None) -> HTTPException:
@@ -634,15 +634,15 @@ def trash_empty(found: Device_, body: TrashEmptyIn | None = None) -> dict[str, i
 
 # --- Mitglieder-Wege (0.9, ``member``, Folge 1; TIMEIOS-15 bis 19, 28) -----------------------------------------------
 #
-# ⚠️ **Zweitschriften der Handler, die der Browser benutzt** (wie nexmail 0.37.0 „Pflegen in der App“): Rechte,
-# Grenzen, Fehler und Statuscodes sind dieselben, weil es dieselbe Funktion ist. Das Konto kommt aus
-# ``deps.require_account``, das unter ``/api/app/`` nur das Geräte-Token nimmt (entschieden am Pfad, nicht an dem, was
-# mitkam). Was nur der Browser kann (Passwort ändern, Betreiber-Seiten, frische Anmeldung beim Anbieter), bleibt dort:
-# diese Handler sind hier nicht eingetragen, und ``PUT /profile`` ändert ohne Passwort nur den Anzeigenamen.
+# ⚠️ **The browser's handlers registered a second time** (as nexmail 0.37.0): rights, limits, errors and status codes
+# are the same because it is the same function. The account comes from ``deps.require_account``, which under
+# ``/api/app/`` takes only the device's token (decided by the path, not by what came along). What only the browser does
+# (changing the password, the operator's pages, a fresh sign-in at the provider) stays there: those handlers are not
+# registered here, and ``PUT /profile`` changes only the display name without the password.
 
 
 def _second(path: str, source: APIRouter, endpoint: Any, method: str, summary: str) -> None:
-    """Denselben Handler noch einmal eintragen, mit Form, Statuscode und Wachen des Originals."""
+    """The same handler once more, with the original's shapes, status code and guards."""
     for route in source.routes:
         if isinstance(route, APIRoute) and route.endpoint is endpoint and method in route.methods:
             router.add_api_route(path, endpoint, methods=[method], response_model=route.response_model,
@@ -667,7 +667,7 @@ def _member_ways() -> None:
     from . import sources as source_ways
     from . import transfer as transfer_ways
 
-    # Profil, Bild, Darstellung (TIMEIOS-19)
+    # Profile, picture, appearance (TIMEIOS-19)
     _second("/profile", auth_ways.router, auth_ways.set_profile, "PUT", "The own display name (username and address "
             "need the password: in the browser)")
     _second("/avatar", avatar_ways.router, avatar_ways.set_avatar, "PUT", "Set the own profile picture (the body)")
@@ -676,7 +676,7 @@ def _member_ways() -> None:
     _second("/language", auth_ways.router, auth_ways.set_language, "PUT", "The account's language; empty follows "
             "the device")
 
-    # Kalender (TIMEIOS-15): anlegen, ändern, ordnen, in den Papierkorb; Vorgaben je Kalender
+    # Calendars (TIMEIOS-15): make, change, order, into the trash; defaults per calendar
     _second("/calendars", calendar_ways.router, calendar_ways.list_calendars, "GET",
             "The calendars by group, as the browser's settings list them")
     _second("/calendars", calendar_ways.router, calendar_ways.create_calendar, "POST", "A new own calendar")
@@ -693,7 +693,7 @@ def _member_ways() -> None:
     _second("/calendars/{calendar_id}/notify", notify_ways.router, notify_ways.set_switch, "PUT",
             "Switch notifications of changes in a calendar on or off")
 
-    # Konten: iCloud, CalDAV, Abo, Feiertage, Google (TIMEIOS-15)
+    # Accounts: iCloud, CalDAV, subscriptions, holidays (TIMEIOS-15)
     _second("/sources", source_ways.router, source_ways.list_sources, "GET",
             "The sources, their state, and notices about refused changes")
     _second("/sources/dav", source_ways.router, source_ways.connect, "POST",
@@ -721,7 +721,7 @@ def _member_ways() -> None:
     _second("/sources/{source_id}", source_ways.router, source_ways.disconnect, "DELETE",
             "Disconnect a source; at the source everything stays")
 
-    # Freigaben, Gast-Links, Einladungen (TIMEIOS-16)
+    # Shares, guest links, invitations (TIMEIOS-16)
     _second("/shares", share_ways.router, share_ways.overview, "GET",
             "What the account shares and what is shared with it")
     _second("/shares/people", share_ways.router, share_ways.people, "GET", "Members by name or address")
@@ -745,7 +745,7 @@ def _member_ways() -> None:
     _second("/events/{event_id}/answer", event_ways.router, event_ways.answer_invitation, "POST",
             "Answer an invitation from iCloud, Google or a CalDAV server")
 
-    # nextasks und nexpaper verbinden (TIMEIOS-17), mit Adresse und Schlüssel wie im Browser
+    # Connecting nextasks and nexpaper (TIMEIOS-17), with address and key as in the browser
     _second("/nextasks", nextasks_ways.router, nextasks_ways.connection, "GET", "The connection to nextasks")
     _second("/nextasks", nextasks_ways.router, nextasks_ways.connect, "PUT", "Connect nextasks")
     _second("/nextasks", nextasks_ways.router, nextasks_ways.disconnect, "DELETE", "Disconnect nextasks")
@@ -755,7 +755,7 @@ def _member_ways() -> None:
     _second("/nexpaper", nexpaper_ways.router, nexpaper_ways.connect, "PUT", "Connect nexpaper")
     _second("/nexpaper", nexpaper_ways.router, nexpaper_ways.disconnect, "DELETE", "Disconnect nexpaper")
 
-    # Export, Import, Umzug als Aufträge mit abrufbarem Stand (TIMEIOS-18)
+    # Export, import, moving as jobs with a state to ask for (TIMEIOS-18)
     _second("/calendars/{calendar_id}/export.ics", transfer_ways.router, transfer_ways.export_one, "GET",
             "One calendar as an ICS file")
     _second("/export.zip", transfer_ways.router, transfer_ways.export_all, "GET", "Every calendar as a ZIP")
@@ -774,7 +774,7 @@ def _member_ways() -> None:
             "Starts moving a calendar from iCloud or Google")
     _second("/moves/{client_ref}", transfer_ways.router, transfer_ways.move_state, "GET", "The state of a move")
 
-    # Kommende Termine (TIMEIOS-28)
+    # Upcoming events (TIMEIOS-28)
     _second("/upcoming", search_ways.router, search_ways.upcoming, "GET",
             "Every event of the calendars shown, coming then past, a series once")
 

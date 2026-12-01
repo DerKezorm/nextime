@@ -583,9 +583,9 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
     if kind in ("collection_create", "collection_change", "collection_delete"):
         return _collection_op(db, account, kind, op)
     if kind == "mark":
-        # Eine Markierung der Person an einem Termin (0.9, TIMEIOS-21 Wecker, TIMEIOS-22 „Los um“ aus): mit jedem
-        # Recht, das den Termin sehen lässt, für die ganze Serie; ``on`` setzt oder nimmt sie, je eine für sich, damit
-        # zwei Geräte mit verschiedenen Markierungen einander nichts nehmen.
+        # A mark of the person at an event (0.9, TIMEIOS-21 alarm, TIMEIOS-22 "Los um" off): with any right to see the
+        # event, for the whole series; ``on`` sets or takes it, each on its own, so that two devices with different
+        # marks take nothing from each other.
         event_id = _event_id(op)
         mark, on = op.get("mark"), op.get("on")
         if mark not in MARKS or not isinstance(on, bool):
@@ -593,7 +593,7 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
         row = set_mark(db, account, event_id, mark, on)
         return _done(db, account, row)
     if kind == "answer":
-        # Eine Einladung beantworten, auch offline (0.9, TIMEIOS-16): wie ``POST /api/events/{id}/answer``.
+        # Answering an invitation, also offline (0.9, TIMEIOS-16): as ``POST /api/events/{id}/answer``.
         from ..routers.events import AnswerIn
         from . import invitations
 
@@ -604,8 +604,8 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
                                  etag=body.etag)
         return _done(db, account, row)
     if kind == "tick":
-        # Eine Aufgabe aus nextasks abhaken oder zurücknehmen (0.9, TIMEIOS-17): wie ``POST /api/tasks/{id}/tick``;
-        # der ``ref`` des Ops ist der des Tippens, dasselbe Tippen zweimal ist eines.
+        # Ticking a task of nextasks off or back (0.9, TIMEIOS-17): as ``POST /api/tasks/{id}/tick``; the op's ``ref``
+        # is the tap's, the same tap twice is one.
         from . import nextasks
 
         task = op.get("task")
@@ -620,7 +620,7 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
             return _refused(exc.code, exc.message)
         return {"state": "done", "tick": ticked}
     if kind == "calendar_order":
-        # Die Reihenfolge der Kalender in einer Gruppe (0.9, TIMEIOS-15 AC-6): wie ``PUT /api/calendars/order``.
+        # The order of the calendars of one group (0.9, TIMEIOS-15 AC-6): as ``PUT /api/calendars/order``.
         ids = op.get("ids")
         if (not isinstance(ids, list) or len(ids) > 500
                 or any(not isinstance(item, int) or isinstance(item, bool) for item in ids)):
@@ -630,13 +630,13 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
     return _refused("op_unknown", "This change is not known.", op=str(kind)[:32])
 
 
-#: Die Markierungen, die das Gerät setzen kann (0.9): Wecker und „Los um“ aus.
+#: The marks a device can set (0.9): the alarm clock and "Los um" off.
 MARKS = ("alarm", "leave_off")
 
 
 def set_mark(db: Session, account: Account, event_id: int, mark: str, on: bool) -> Event:
-    """Setzt oder nimmt eine Markierung der Person; nur wenn sich etwas ändert, kommt der Termin wieder in ``changes``
-    (für alle mit dem Kalender, für sie unverändert) und weckt ``wait`` und den Anstoß dieses Kontos."""
+    """Sets or takes a mark of the person; only when something changes does the event come again in ``changes`` (for
+    everybody with the calendar, unchanged for them) and wake ``wait`` and the nudge of this account."""
     from ..models import EventMark
     from . import live, reminders
 

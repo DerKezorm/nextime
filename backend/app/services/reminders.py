@@ -1006,8 +1006,8 @@ def snooze(mark: str, now: datetime | None = None) -> None:
 
 
 def app_notifications(row: Any) -> bool:
-    """„Mitteilungen“ eines Geräts mit der App: die Art ``changes`` des Gerätemoduls (eine Wahrheit mit
-    ``PUT /push/kinds``), ab Werk an."""
+    """"Mitteilungen" of a device with the app: the device module's kind ``changes`` (one truth with
+    ``PUT /push/kinds``), on by default."""
     from . import geraete
 
     return bool(geraete.device_of(row).kinds.get(geraete.KIND_CHANGES, True))
@@ -1015,8 +1015,8 @@ def app_notifications(row: Any) -> bool:
 
 def set_app_switches(db: Session, account: Account, device_id: int, *, reminders: bool | None = None,
                      notifications: bool | None = None) -> dict[str, Any]:
-    """„Auf diesem Gerät erinnern“ und „Mitteilungen“ eines Geräts mit der App, aus der App selbst oder aus dem Web
-    (TIMEIOS-20 AC-5, AC-12: derselbe Schalter). Nur eigene Geräte (``404 not_found``). Weckt die Geräte des Kontos."""
+    """"Auf diesem Gerät erinnern" and "Mitteilungen" of a device with the app, from the app itself or from the web
+    (TIMEIOS-20 AC-5, AC-12: the same switch). Only own devices (``404 not_found``). Wakes the account's devices."""
     from ..models import AppDevice
     from ..vendor import nexgeraete
     from . import apppush, geraete
@@ -1065,7 +1065,7 @@ def overview(db: Session, account: Account, session_id: int | None, https: bool)
                                   .order_by(AppDevice.id))]
     result = {
         "not_double": not_double(account),
-        # Die Geräte mit der App (Vertrag 0.9, ``reminder_switches``): „Erinnern“ und „Mitteilungen“ je Gerät.
+        # The devices with the app (contract 0.9, ``reminder_switches``): "Erinnern" and "Mitteilungen" per device.
         "apps": apps,
         "relay_ok": apppush.relay_ok(),
         "apple": sorted(apple),

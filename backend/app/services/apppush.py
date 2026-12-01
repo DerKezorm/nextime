@@ -186,9 +186,9 @@ def flush(now: float | None = None) -> int:
     return sent
 
 
-# --- Erreicht der Server das Relay? (``me.offers.relay_ok``, Vertrag 0.9, TIMEIOS-20 EC-13) -------------------------
+# --- Does the server reach the relay? (``me.offers.relay_ok``, contract 0.9, TIMEIOS-20 EC-13) ----------------------
 
-#: Wie oft die Schleife ``GET /health`` des Relays fragt.
+#: How often the loop asks the relay's ``GET /health``.
 HEALTH_SECONDS = 600.0
 _relay: dict[str, Any] = {"ok": None, "at": None}
 
@@ -198,12 +198,12 @@ def _get(url: str) -> int:
         return client.get(url).status_code
 
 
-#: Was das Relay fragt; die Tests setzen ihre eigene Antwort ein (nichts geht ins Netz).
+#: What asks the relay; the tests put their own answer in its place (nothing goes into the network).
 GET: Callable[[str], int] = _get
 
 
 def check_relay() -> bool:
-    """Fragt ``GET /health`` des Relays (``200`` nur, solange Apple den Schlüssel nimmt) und merkt sich die Antwort."""
+    """Asks the relay's ``GET /health`` (``200`` only while Apple takes its key) and keeps the answer."""
     relay = relay_url()
     ok = False
     if relay:
@@ -219,9 +219,8 @@ def check_relay() -> bool:
 
 
 def relay_ok() -> bool:
-    """Ob Änderungs-Mitteilungen und stille Anstöße die App erreichen können: ein Relay ist eingetragen und die letzte
-    Frage nach seiner Gesundheit kam mit ``200`` zurück. Vor der ersten Antwort ``False`` (die Schleife fragt gleich nach
-    dem Start)."""
+    """Whether notifications of changes and nudges can reach the app: a relay is set and the last question after its
+    health came back with ``200``. ``False`` before the first answer (the loop asks right after the start)."""
     with _lock:
         return bool(relay_url()) and _relay["ok"] is True
 

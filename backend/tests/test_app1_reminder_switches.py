@@ -1,6 +1,6 @@
-"""„Erinnern“ und „Mitteilungen“ je Gerät mit der App, und ob der Server das Relay erreicht (``/api/app/1`` 0.9,
-Feature ``reminder_switches``, Rest von Folge 5; TIMEIOS-20 AC-5, AC-12, EC-13): derselbe Schalter in der App und im
-Web."""
+""""Erinnern" and "Mitteilungen" per device with the app, and whether the server reaches the relay (``/api/app/1`` 0.9,
+feature ``reminder_switches``, rest of follow-up 5; TIMEIOS-20 AC-5, AC-12, EC-13): the same switch in the app and in
+the web."""
 
 from __future__ import annotations
 

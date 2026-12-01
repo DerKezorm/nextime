@@ -1,8 +1,37 @@
 {
+  "0.6.0": {
+    "lead": "The iPhone and iPad app can now do nearly everything you set up in the browser, and links to events open in the app.",
+    "sections": [
+      {
+        "title": "Setting up in the app",
+        "where": "Settings › My account",
+        "body": "The iPhone app makes calendars, changes and orders them, connects iCloud, Google, CalDAV, subscriptions and holidays, shares calendars and switches guest links, answers invitations, ticks off tasks from nextasks, loads calendar files and moves calendars from iCloud and Google. The same rules apply as in the browser. Password, username and address you still change in the browser only."
+      },
+      {
+        "title": "Reminders per iPhone and iPad",
+        "where": "Settings › My account › Notifications",
+        "body": "“Devices with reminders” now lists your iPhones and iPads with the app as well. “Remind on this device” switches there or in the app; it is the same switch."
+      },
+      {
+        "title": "Open in the app",
+        "where": "Open an event",
+        "body": "On iPhone and iPad an event opened in the browser has “Open in the app” at the top. Links to events open in the app when it knows this server."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "A calendar account you set up through the profile before the app is taken over by the app: from then on only the app reminds on that device, never twice.",
+      "The app keeps the alarm clock and “Leave at” off per event on all your devices."
+    ]
+  },
   "0.5.1": {
     "lead": "The iPhone app now recognises your nextime server by the first question that all nex apps share.",
     "sections": [
-      {"title": "First question of the iPhone app", "where": "Settings › My account › On iPhone and co", "body": "The iPhone app first asks your server which app it is, how to sign in and what it can do. The shared devices module now answers that, the same in every nex app. Nothing changes for you: iPhones and iPads already connected keep working as before."}
+      {
+        "title": "First question of the iPhone app",
+        "where": "Settings › My account › On iPhone and co",
+        "body": "The iPhone app first asks your server which app it is, how to sign in and what it can do. The shared devices module now answers that, the same in every nex app. Nothing changes for you: iPhones and iPads already connected keep working as before."
+      }
     ],
     "smallTitle": "Also",
     "small": [
