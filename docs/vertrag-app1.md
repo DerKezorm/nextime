@@ -6,10 +6,20 @@ this text; a change raises `api` or is agreed on both sides first. It follows ne
 token, `hello`, `me`, `changes` with `wait`, the same errors, the same browser pages. What differs, and why, is listed
 in "Differences from nexnotes" at the end.
 
-Status: draft 0.7 (28.11.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
-`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6; none
+Status: draft 0.8 (01.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
+`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4; none
 released yet). Parts marked **later** are named so that later stages dock on; the server does not have them yet and
 `hello.features` does not name them.
+
+Changes in 0.8 (01.12.2026, nextime 0.5.4, the groups of the app's sidebar as the browser's: "Aus nexfolk",
+"Aus nextasks", "Aus nexpaper"; every call of 0.7 answers as before):
+- `calendars[].connection`: the nex app a subscription made over a connection comes from (`"nexfolk"` for the
+  birthdays of "Mit nexfolk verbinden"), else empty; only for the one who connected it, as `source_state`. The
+  browser has it as `origin.connection`. The app shows such calendars under "Aus <app>" instead of "Abonnements".
+- Ops `tasks_hide` (`area`, `hidden`) and `deadlines_hide` (`hidden`): the eyes of the rows of "Aus nextasks" and
+  "Aus nexpaper", as the browser's `PATCH /api/nextasks/areas/{id}`, `PATCH /api/nextasks` and `PATCH /api/nexpaper`.
+  The answers of `tasks` and `deadlines` say `hidden` (per area in `areas[].hidden`); the app asks them again after.
+- `hello.features` adds `groups`.
 
 Changes in 0.7 (28.11.2026, the shared module geraete 0.1.6 in the server; nextime 0.5.1; every call of 0.6 answers as
 before):
@@ -107,10 +117,10 @@ device token in api 1.
 `GET /api/app/1/hello` (no sign-in)
 
 ```json
-{"app": "nextime", "api": 1, "min_api": 1, "version": "0.5.1", "sign_in": ["password", "oidc"],
+{"app": "nextime", "api": 1, "min_api": 1, "version": "0.5.4", "sign_in": ["password", "oidc"],
  "features": ["pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
               "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
-              "attachments", "trash"], "pairing": ["qr", "code", "browser", "icloud"]}
+              "attachments", "trash", "groups"], "pairing": ["qr", "code", "browser", "icloud"]}
 ```
 
 The app speaks `api` 1. If `min_api` > 1 the app says "update the app"; if `api` < 1 it says "update the server"
@@ -317,7 +327,8 @@ The cursor is an opaque string; the app keeps it as it came and never builds one
     the one who connected the source); `synced_at` (0.4) the last round with the source that worked, ISO in UTC, or
     `null`; `reminder_default` (0.5): the account's default reminder for this calendar's events, `"none"`,
     `"source"` (as iCloud/Google/CalDAV say, only for the one who connected the source) or minutes as text (`"15"`;
-    for a whole-day event `"1440"` and up means the day before at 18:00, less on the day at 09:00, as TIME-7).
+    for a whole-day event `"1440"` and up means the day before at 18:00, less on the day at 09:00, as TIME-7);
+    `connection` (0.8): the nex app a subscription made over a connection comes from (`"nexfolk"`), else empty.
   - `collections`: the account's own collections (TIME-13), with the calendars it sees now.
   - `conflicts`: see "Conflicts".
 - **Paging**: at most 500 events (`limits.changes_page`) per page; `more: true` means ask again with the new `cursor`
@@ -391,6 +402,11 @@ connection or a restart never doubles anything). The server keeps the answers 30
   following. `trash` names the entry of the trash (`event` or `part`).
 - **resolve**: `id`, `restore`: „Meine zurückholen“ (`true`) or „So lassen“ (`false`), see "Conflicts".
 - **hide**: `calendar_id`, `hidden`: show or hide a calendar for this account (TIMEIOS-5 AC-14, offline).
+- **tasks_hide** (0.8): `area` (the id of a row of `tasks`' `areas`; left out or empty: "Meine Aufgaben" as a
+  whole), `hidden` → `done`. Refused `nextasks_not_connected` without a connection, the browser's codes of nextasks
+  otherwise.
+- **deadlines_hide** (0.8): `hidden` → `done`: "Meine Fristen" shown or hidden. `nexpaper_not_connected` without a
+  connection.
 - **reminders** (0.5, TIMEIOS-20): `id`, `minutes` (`[minutes before the start]`, `[]` none at all, `null` back to the
   calendar's default) → `done` with `event`. As `PUT /api/events/{id}/reminders`: with any right (also "read" and
   "busy only", they are the account's own), for the whole series; occurrences with alarms of their own a device set

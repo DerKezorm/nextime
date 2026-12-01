@@ -103,10 +103,14 @@ def _calendar_out(db: Session, item: calendars.Access, row: Any, default_id: int
     own = item.right == calendars.OWNER
     state = None
     synced = None
+    connection = ""
     if own and calendar.source_id is not None:
-        found = db.execute(select(Source.state, Source.synced_at).where(Source.id == calendar.source_id)).first()
+        found = db.execute(select(Source.state, Source.synced_at, Source.options)
+                           .where(Source.id == calendar.source_id)).first()
         if found is not None:
-            state, synced = found
+            state, synced, options = found
+            # A subscription made by "Mit nexfolk verbinden" names its partner (0.8): the group "Aus nexfolk".
+            connection = str((options or {}).get("connection") or "")
     return {
         "id": calendar.id, "name": calendar.name, "color": calendar.color, "icon": symbols.shown(calendar.icon),
         "background": calendar.background, "holiday": calendars.highlighted(calendar, row),
@@ -120,6 +124,7 @@ def _calendar_out(db: Session, item: calendars.Access, row: Any, default_id: int
         "shared": own and events.calendars_shared(db, calendar.id), "source_state": state,
         # The last round with the source that worked (0.4): "<source> not reachable · state of 15:52" (TIMEIOS-6 EC-7).
         "synced_at": iso(synced),
+        "connection": connection,
     }
 
 
@@ -527,6 +532,35 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(calendar_id, int) or isinstance(calendar_id, bool) or not isinstance(hidden, bool):
             return _refused("invalid_input", "The input is not valid.", fields=["calendar_id", "hidden"])
         calendars.change(db, account, calendar_id, {"hidden": hidden})
+        return {"state": "done"}
+    if kind == "tasks_hide":
+        # The eye of a row of "Aus nextasks" (0.8, TIMEIOS-17): an area or list by its id, or "Meine Aufgaben".
+        from . import nextasks
+
+        area = op.get("area")
+        hidden = op.get("hidden")
+        if not isinstance(hidden, bool) or (area is not None and not isinstance(area, str)):
+            return _refused("invalid_input", "The input is not valid.", fields=["area", "hidden"])
+        if nextasks.connection_of(db, account.id) is None:
+            return _refused("nextasks_not_connected", "No nextasks is connected.")
+        try:
+            if area:
+                nextasks.set_area_hidden(db, account, area, hidden)
+            else:
+                nextasks.set_hidden(db, account.id, hidden)
+        except nextasks.NextasksError as exc:
+            return _refused(exc.code, exc.message)
+        return {"state": "done"}
+    if kind == "deadlines_hide":
+        # The eye of "Meine Fristen" under "Aus nexpaper" (0.8, G9).
+        from . import nexpaper
+
+        hidden = op.get("hidden")
+        if not isinstance(hidden, bool):
+            return _refused("invalid_input", "The input is not valid.", fields=["hidden"])
+        if nexpaper.connection_of(db, account.id) is None:
+            return _refused("nexpaper_not_connected", "No nexpaper is connected.")
+        nexpaper.set_hidden(db, account.id, hidden)
         return {"state": "done"}
     if kind == "reminders":
         # The account's own reminders of an event (0.5, TIME-7 AC-2): minutes, or null for the calendar's default.
