@@ -194,6 +194,27 @@ describe('TIME-7 the row "Erinnerungen" of an event', () => {
     expect(field('reminders').textContent).not.toContain('Einzelne Termine')
   })
 
+  it('TIMEIOS-29 the panel of an event offers "In der App öffnen" on an iPhone only (contract 0.9)', async () => {
+    const agent = Object.getOwnPropertyDescriptor(Navigator.prototype, 'userAgent')!
+    try {
+      Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)' })
+      server(withReminders([15]))
+      await open('/day?day=2026-11-26&event=7')
+      await settle()
+      const link = field<HTMLAnchorElement>('panel-open-in-app')
+      expect(link.textContent).toBe('In der App öffnen')
+      expect(link.getAttribute('href')).toMatch(/^nextime:\/\/open\?server=http%3A%2F%2Flocalhost[^&]*&day=2026-11-26&event=7$/)
+    } finally {
+      delete (navigator as unknown as Record<string, unknown>).userAgent
+      Object.defineProperty(Navigator.prototype, 'userAgent', agent)
+    }
+    server(withReminders([15]))
+    await open('/day?day=2026-11-26&event=7')
+    await settle()
+    expect(document.querySelector('[data-testid="event-panel"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="panel-open-in-app"]')).toBeNull()
+  })
+
   it('TIME-7 AC-4 a tapped reminder of a series opens its day and occurrence', async () => {
     server(withReminders([15], { recurring: true, occurrence: '20261126T173000Z' }))
     await open('/day?day=2026-11-26&event=7&occurrence=20261126T173000Z')

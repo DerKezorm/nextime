@@ -37,6 +37,7 @@ BOUNDS = {
     "argon2_memory_kib": (1024, 4 * 1024 * 1024),
     "argon2_parallelism": (1, 16),
 }
+_APPLE_APP_ID = re.compile(r"^[A-Z0-9]{10}\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 _COOKIE_SUFFIX = re.compile(r"^[A-Za-z0-9_]{0,32}$")
 
 
@@ -118,6 +119,19 @@ class Settings(BaseSettings):
     #: The push relay the iPhone app's silent nudges go through (TIME-29): it sees only the device's ticket and what is
     #: encrypted for the device. Empty: nothing goes to iPhones and iPads.
     push_relay: str = "https://push.nexapps.dev"
+    #: The apps whose links to events open in the app instead of the browser ("Universal Links", contract of the app
+    #: 0.9): Apple's ``<prefix>.<bundle id>``, comma separated, served in ``/.well-known/apple-app-site-association``.
+    #: Empty: no file, links stay in the browser.
+    apple_app_ids: str = "6KQSFL9GA3.dev.nexapps.nextime"
+
+    @field_validator("apple_app_ids")
+    @classmethod
+    def _apple_app_ids(cls, value: str) -> str:
+        for entry in value.split(","):
+            if entry.strip() and not _APPLE_APP_ID.match(entry.strip()):
+                raise _not_allowed("empty, or Apple app ids separated by commas, such as "
+                                   "ABCDE12345.com.example.calendar (the developer's prefix, a dot, the bundle id)")
+        return value
 
     @field_validator("data_dir", "frontend_dist", "locales_dir")
     @classmethod

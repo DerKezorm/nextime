@@ -7,7 +7,7 @@
  * (AC-14). An invitation shows as such, with its three answers (TIME-18 AC-4); deleting an open one asks whether to
  * decline instead (AC-8). Attendees show at every event that has them (AC-3).
  */
-import { X } from 'lucide-react'
+import { Smartphone, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
@@ -15,6 +15,7 @@ import { useLocation } from 'react-router-dom'
 import { ApiError } from '../../api/client'
 import { Avatar } from '../../components/Avatar'
 import { Dialog } from '../../components/Dialog'
+import { openInAppLink, offersApp } from '../app/openInApp'
 import { NoteButton } from '../nexnotes/NoteButton'
 import { AttendeesField, INVITING_SOURCES, type Invitee } from './AttendeesField'
 import { CheckLine } from '../../components/CheckLine'
@@ -619,6 +620,16 @@ function EventPanel({ target }: { target: PanelTarget }) {
       <span className="min-w-0 flex-1 truncate text-sm text-mist-200" title={headLine(calendar, detail, t, language, elsewhere)} data-testid="panel-head">
         {headLine(calendar, detail, t, language, elsewhere)}
       </span>
+      {target.kind === 'open' && detail && offersApp() && (
+        <a
+          href={openInAppLink(window.location.origin, detail)}
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-accent-400 hover:bg-ink-800"
+          data-testid="panel-open-in-app"
+        >
+          <Smartphone className="h-3.5 w-3.5" aria-hidden />
+          {t('panel.openInApp')}
+        </a>
+      )}
       <button type="button" aria-label={t('common.close')} className="rounded-full p-1.5 text-mist-500 hover:bg-ink-800 hover:text-mist-100" onClick={tryClose} data-testid="panel-close">
         <X className="h-4 w-4" aria-hidden />
       </button>

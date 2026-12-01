@@ -925,6 +925,7 @@
     "delete": "„{{title}}“ löschen?"
   },
   "panel": {
+    "openInApp": "In der App öffnen",
     "newTitle": "Neuer Termin",
     "title": "Termin",
     "titleMissing": "Der Titel fehlt.",
