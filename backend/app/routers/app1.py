@@ -273,6 +273,48 @@ def calendar_account(found: Device_, body: CalendarAccountIn, request: Request) 
                 "device": {"id": row.id, "name": row.name, "set_up": False}}
 
 
+class CalendarAccountClaimIn(BaseModel):
+    #: The device of the calendar account the person chose, when several fit (``409 calendar_account_choose``).
+    device_id: int | None = None
+
+
+#: The platforms of the calendar account that fit an app device's kind (``ios`` of before is an iPhone).
+_PLATFORMS = {"ios": ("iphone", "ios"), "ipados": ("ipad",), "mac": ("mac",)}
+
+
+@router.post("/calendar-account/claim", summary="Take over a calendar account set up on this device before the app")
+def claim_calendar_account(found: Device_, body: CalendarAccountClaimIn | None = None) -> dict[str, Any]:
+    """TIMEIOS-20 AC-13 (contract 0.9, follow-up 4): the profile from the browser was installed before the app, which
+    sees a calendar account of this server among the device's calendars and says so. The profile carries no mark of
+    its device, so the server takes the account's set-up calendar-account device of this kind that no app device has
+    yet: exactly one → linked (from now on without alarms there, as one set up from the app); several →
+    ``409 calendar_account_choose`` with ``devices`` (``id``, ``name``, ``last_seen_at``) to ask the person, then
+    again with ``device_id``; none → ``404 not_found``."""
+    chosen = body.device_id if body is not None else None
+    with SessionLocal() as db:
+        platforms = _PLATFORMS.get(found.device.kind, ())
+        candidates = list(db.scalars(select(Device).where(
+            Device.account_id == found.account.id, Device.app_device_id.is_(None),
+            Device.last_used_at.is_not(None), Device.platform.in_(platforms)).order_by(Device.last_used_at.desc())))
+        if chosen is not None:
+            candidates = [row for row in candidates if row.id == chosen]
+        if not candidates:
+            raise error("not_found", "No calendar account of this kind waits for this device.", 404)
+        if len(candidates) > 1:
+            raise error("calendar_account_choose", "Several calendar accounts fit; choose one.", 409,
+                        devices=[{"id": row.id, "name": row.name, "last_seen_at": appdevices.iso(row.last_used_at)}
+                                 for row in candidates])
+        # A device of before that the app made and that never signed in gives way.
+        for old in db.scalars(select(Device).where(Device.app_device_id == found.device.id,
+                                                   Device.last_used_at.is_(None))):
+            db.delete(old)
+        row = candidates[0]
+        row.app_device_id = found.device.id
+        db.commit()
+        logger.info("Calendar account taken over by an app device device_id=%s", found.device.id)
+        return {"calendar_account": _calendar_account(db, found.device.id)}
+
+
 @router.delete("/calendar-account", status_code=204, summary="Lock out the calendar account of this device")
 def drop_calendar_account(found: Device_) -> Response:
     from ..services import devices as dav_devices
