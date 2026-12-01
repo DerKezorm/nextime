@@ -64,7 +64,7 @@ WAIT_RECHECK = 5.0
 #: The parts of the interface this server has (``hello``): an app tells an older server by their absence.
 FEATURES = ("pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
             "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
-            "attachments", "trash", "groups", "member")
+            "attachments", "trash", "groups", "member", "sync_more")
 
 
 def _refusal(refusal: Refusal, request: Request | None) -> HTTPException:

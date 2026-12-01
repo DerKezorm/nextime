@@ -576,6 +576,41 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
         return _done(db, account, row)
     if kind in ("collection_create", "collection_change", "collection_delete"):
         return _collection_op(db, account, kind, op)
+    if kind == "answer":
+        # Eine Einladung beantworten, auch offline (0.9, TIMEIOS-16): wie ``POST /api/events/{id}/answer``.
+        from ..routers.events import AnswerIn
+        from . import invitations
+
+        event_id = _event_id(op)
+        body = AnswerIn.model_validate({key: op[key] for key in ("answer", "scope", "occurrence", "etag")
+                                        if key in op})
+        row = invitations.answer(db, account, event_id, body.answer, scope=body.scope, occurrence=body.occurrence,
+                                 etag=body.etag)
+        return _done(db, account, row)
+    if kind == "tick":
+        # Eine Aufgabe aus nextasks abhaken oder zurücknehmen (0.9, TIMEIOS-17): wie ``POST /api/tasks/{id}/tick``;
+        # der ``ref`` des Ops ist der des Tippens, dasselbe Tippen zweimal ist eines.
+        from . import nextasks
+
+        task = op.get("task")
+        done = op.get("done")
+        title = op.get("title", "")
+        if not isinstance(task, str) or not isinstance(done, bool) or not isinstance(title, str):
+            return _refused("invalid_input", "The input is not valid.", fields=["task", "done", "title"])
+        try:
+            ticked = nextasks.tick(db, account, task, done=done, ref=op["ref"], title=title[:2000])
+        except nextasks.NextasksError as exc:
+            db.rollback()
+            return _refused(exc.code, exc.message)
+        return {"state": "done", "tick": ticked}
+    if kind == "calendar_order":
+        # Die Reihenfolge der Kalender in einer Gruppe (0.9, TIMEIOS-15 AC-6): wie ``PUT /api/calendars/order``.
+        ids = op.get("ids")
+        if (not isinstance(ids, list) or len(ids) > 500
+                or any(not isinstance(item, int) or isinstance(item, bool) for item in ids)):
+            return _refused("invalid_input", "The input is not valid.", fields=["ids"])
+        calendars.reorder(db, account, ids)
+        return {"state": "done"}
     return _refused("op_unknown", "This change is not known.", op=str(kind)[:32])
 
 
