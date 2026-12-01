@@ -226,11 +226,12 @@ def _conflicts(db: Session, account_id: int, seen: set[int], people: _People) ->
 def extras(db: Session, account_id: int, rows: list[Event]) -> dict[int, dict[str, Any]]:
     """What an event carries for this account besides its text (0.5): its own reminders (``None``: the calendar's
     default) with those of single occurrences, and nextime's attachments. Read once per page."""
-    from ..models import Attachment, ReminderChoice
+    from ..models import Attachment, EventMark, ReminderChoice
     from . import attachments
 
     ids = [row.id for row in rows]
-    found: dict[int, dict[str, Any]] = {event_id: {"reminders": None, "reminder_occurrences": {}, "attachments": []}
+    found: dict[int, dict[str, Any]] = {event_id: {"reminders": None, "reminder_occurrences": {}, "attachments": [],
+                                                   "marks": []}
                                         for event_id in ids}
     for start in range(0, len(ids), 400):
         part = ids[start:start + 400]
@@ -241,6 +242,9 @@ def extras(db: Session, account_id: int, rows: list[Event]) -> dict[int, dict[st
             entry["reminder_occurrences"] = {key: list(value.get("minutes") or [])
                                              for key, value in (choice.occurrences or {}).items()
                                              if isinstance(value, dict)}
+        for marked in db.scalars(select(EventMark).where(EventMark.account_id == account_id,
+                                                         EventMark.event_id.in_(part))):
+            found[marked.event_id]["marks"] = sorted(mark for mark in (marked.marks or []) if mark in MARKS)
         for item in db.scalars(select(Attachment).where(Attachment.event_id.in_(part))
                                .order_by(Attachment.created_at, Attachment.id)):
             found[item.event_id]["attachments"].append(attachments.out(item))
@@ -274,6 +278,8 @@ def event_out(row: Event, access: calendars.Access, people: _People, german: boo
         "reminder_occurrences": (extra or {}).get("reminder_occurrences") or {},
         "attachments": [] if busy_only else (extra or {}).get("attachments") or [],
         "remote_attachments": [] if busy_only else _remote(row, access),
+        # 0.9: the account's own marks (``alarm``, ``leave_off``), also under "busy only" (they are its own).
+        "marks": (extra or {}).get("marks") or [],
     }
 
 
@@ -576,6 +582,16 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
         return _done(db, account, row)
     if kind in ("collection_create", "collection_change", "collection_delete"):
         return _collection_op(db, account, kind, op)
+    if kind == "mark":
+        # Eine Markierung der Person an einem Termin (0.9, TIMEIOS-21 Wecker, TIMEIOS-22 „Los um“ aus): mit jedem
+        # Recht, das den Termin sehen lässt, für die ganze Serie; ``on`` setzt oder nimmt sie, je eine für sich, damit
+        # zwei Geräte mit verschiedenen Markierungen einander nichts nehmen.
+        event_id = _event_id(op)
+        mark, on = op.get("mark"), op.get("on")
+        if mark not in MARKS or not isinstance(on, bool):
+            return _refused("invalid_input", "The input is not valid.", fields=["mark", "on"])
+        row = set_mark(db, account, event_id, mark, on)
+        return _done(db, account, row)
     if kind == "answer":
         # Eine Einladung beantworten, auch offline (0.9, TIMEIOS-16): wie ``POST /api/events/{id}/answer``.
         from ..routers.events import AnswerIn
@@ -612,6 +628,35 @@ def _run(db: Session, account: Account, op: dict[str, Any]) -> dict[str, Any]:
         calendars.reorder(db, account, ids)
         return {"state": "done"}
     return _refused("op_unknown", "This change is not known.", op=str(kind)[:32])
+
+
+#: Die Markierungen, die das Gerät setzen kann (0.9): Wecker und „Los um“ aus.
+MARKS = ("alarm", "leave_off")
+
+
+def set_mark(db: Session, account: Account, event_id: int, mark: str, on: bool) -> Event:
+    """Setzt oder nimmt eine Markierung der Person; nur wenn sich etwas ändert, kommt der Termin wieder in ``changes``
+    (für alle mit dem Kalender, für sie unverändert) und weckt ``wait`` und den Anstoß dieses Kontos."""
+    from ..models import EventMark
+    from . import live, reminders
+
+    row, _found = events.find(db, account, event_id, for_writing=False)
+    known = db.get(EventMark, (row.id, account.id))
+    before = set(known.marks or []) if known is not None else set()
+    after = (before | {mark}) if on else (before - {mark})
+    if after == before:
+        return row
+    if not after:
+        assert known is not None
+        db.delete(known)
+    elif known is None:
+        db.add(EventMark(event_id=row.id, account_id=account.id, marks=sorted(after), updated_at=utcnow()))
+    else:
+        known.marks, known.updated_at = sorted(after), utcnow()
+    reminders._devices_learn(db, row.calendar_id, [row.href])
+    live.touch_accounts(db, {account.id})
+    db.commit()
+    return row
 
 
 def _collection_out(db: Session, account: Account, collection_id: int) -> dict[str, Any] | None:

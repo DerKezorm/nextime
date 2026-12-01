@@ -891,6 +891,21 @@ class ReminderChoice(Base):
     updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
 
 
+class EventMark(Base):
+    """Die Markierungen einer Person an einem Termin (Vertrag der App 0.9, ``marks``): ``alarm`` (Wecker, TIMEIOS-21)
+    und ``leave_off`` („Los um“ aus, TIMEIOS-22). Nur für diese Person, für die ganze Serie wie die Erinnerungen; sie
+    wandern zwischen ihren Geräten. Das Web zeigt sie nicht. Keine Zeile: keine Markierung."""
+
+    __tablename__ = "event_marks"
+
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True,
+                                            index=True)
+    #: Die gesetzten Markierungen, jede einmal, sortiert.
+    marks: Mapped[Any] = mapped_column(JSON, default=list)
+    updated_at: Mapped[datetime] = mapped_column(UtcDateTime, default=utcnow)
+
+
 class UsedMark(Base):
     """A mark of "Again in 5 min" that was used: each works once (review of TIME-7, finding 7)."""
 
