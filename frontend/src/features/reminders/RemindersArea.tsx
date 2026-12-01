@@ -201,6 +201,25 @@ export function RemindersArea() {
               }
             />
           ))}
+          {(settings.apps ?? []).map((each) => (
+            <Row
+              key={`app-${each.id}`}
+              icon="Smartphone"
+              name={each.name}
+              testId={`reminder-app-${each.id}`}
+              badge={<Badge tone={each.reminders ? 'on' : 'off'}>{each.reminders ? t('reminders.area.reminds') : t('reminders.area.off')}</Badge>}
+              action={
+                <input
+                  type="checkbox"
+                  checked={each.reminders}
+                  disabled={busy}
+                  aria-label={t('reminders.area.appRemind', { name: each.name })}
+                  onChange={(event) => void step(() => remindersApi.app(each.id, event.target.checked))}
+                  data-testid={`reminder-app-switch-${each.id}`}
+                />
+              }
+            />
+          ))}
         </Rows>
       </Card>
       {problem && <Notice tone="danger">{problem}</Notice>}

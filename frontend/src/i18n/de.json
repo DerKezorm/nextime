@@ -1481,6 +1481,7 @@
       },
       "devices": "Geräte mit Erinnerungen",
       "reminds": "erinnert",
+      "appRemind": "„Auf diesem Gerät erinnern“ für {{name}}",
       "off": "aus",
       "quiet": "schweigt, Apple Kalender erinnert",
       "preview": "So sieht die Erinnerung aus",

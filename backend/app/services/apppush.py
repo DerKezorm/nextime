@@ -26,6 +26,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from typing import Any
 
 import httpx
 
@@ -185,8 +186,55 @@ def flush(now: float | None = None) -> int:
     return sent
 
 
+# --- Erreicht der Server das Relay? (``me.offers.relay_ok``, Vertrag 0.9, TIMEIOS-20 EC-13) -------------------------
+
+#: Wie oft die Schleife ``GET /health`` des Relays fragt.
+HEALTH_SECONDS = 600.0
+_relay: dict[str, Any] = {"ok": None, "at": None}
+
+
+def _get(url: str) -> int:
+    with httpx.Client(timeout=RELAY_SECONDS, verify=outbound.tls(), trust_env=False) as client:
+        return client.get(url).status_code
+
+
+#: Was das Relay fragt; die Tests setzen ihre eigene Antwort ein (nichts geht ins Netz).
+GET: Callable[[str], int] = _get
+
+
+def check_relay() -> bool:
+    """Fragt ``GET /health`` des Relays (``200`` nur, solange Apple den Schlüssel nimmt) und merkt sich die Antwort."""
+    relay = relay_url()
+    ok = False
+    if relay:
+        try:
+            ok = GET(f"{relay}/health") == 200
+        except (httpx.HTTPError, OSError):
+            ok = False
+    with _lock:
+        _relay["ok"], _relay["at"] = ok, clock()
+    if not ok and relay:
+        logger.warning("The push relay is not reachable from this server; the app gets no notifications of changes")
+    return ok
+
+
+def relay_ok() -> bool:
+    """Ob Änderungs-Mitteilungen und stille Anstöße die App erreichen können: ein Relay ist eingetragen und die letzte
+    Frage nach seiner Gesundheit kam mit ``200`` zurück. Vor der ersten Antwort ``False`` (die Schleife fragt gleich nach
+    dem Start)."""
+    with _lock:
+        return bool(relay_url()) and _relay["ok"] is True
+
+
 async def run_forever(stop: asyncio.Event) -> None:
+    asked = -HEALTH_SECONDS
     while not stop.is_set():
+        if clock() - asked >= HEALTH_SECONDS:
+            asked = clock()
+            try:
+                await asyncio.to_thread(check_relay)
+            except Exception:  # asking never stops the server
+                logger.exception("Asking the push relay failed")
         try:
             await asyncio.to_thread(flush)
         except Exception:  # a nudge never stops the server
@@ -202,3 +250,4 @@ def forget() -> None:
     with _lock:
         _due.clear()
         _last.clear()
+        _relay["ok"], _relay["at"] = None, None

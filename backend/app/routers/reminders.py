@@ -96,6 +96,18 @@ def set_device(body: SwitchIn, request: Request, account: Account, db: DbSession
     return reminders.overview(db, account, session_id, https(request, db))
 
 
+class AppSwitchesIn(BaseModel):
+    reminders: bool | None = None
+    notifications: bool | None = None
+
+
+@router.put("/api/reminders/apps/{device_id}", summary="\"Remind\" and \"Notifications\" of a device with the app")
+def set_app(device_id: int, body: AppSwitchesIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """The same switches the app has on the device (contract 0.9, ``reminder_switches``)."""
+    reminders.set_app_switches(db, account, device_id, reminders=body.reminders, notifications=body.notifications)
+    return reminders.overview(db, account, _session_id(request, db), https(request, db))
+
+
 @router.post("/api/reminders/snooze", status_code=204, summary="Once more in five minutes, on this browser only")
 def snooze(body: MarkIn) -> None:
     """Sent by the service worker with the mark the notification carried; the mark says which browser and event."""

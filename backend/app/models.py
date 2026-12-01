@@ -1131,6 +1131,10 @@ class AppDevice(Base):
     via: Mapped[str | None] = mapped_column(String(16), nullable=True)
     push_understands: Mapped[str | None] = mapped_column(Text, nullable=True)
     push_kinds: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: „Auf diesem Gerät erinnern“ (Vertrag 0.9, ``reminder_switches``, TIMEIOS-20 AC-6, AC-12): die App plant die
+    #: Erinnerungen selbst; der Schalter steht hier, damit App und Web dasselbe zeigen und „Nicht doppelt“ das Gerät
+    #: kennt. Ab Werk an.
+    reminders: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
 class AppPairing(Base):

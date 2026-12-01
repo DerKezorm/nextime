@@ -64,7 +64,7 @@ WAIT_RECHECK = 5.0
 #: The parts of the interface this server has (``hello``): an app tells an older server by their absence.
 FEATURES = ("pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
             "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
-            "attachments", "trash", "groups", "member", "sync_more")
+            "attachments", "trash", "groups", "member", "sync_more", "reminder_switches")
 
 
 def _refusal(refusal: Refusal, request: Request | None) -> HTTPException:
@@ -169,11 +169,45 @@ def me(found: Device_) -> dict[str, Any]:
                        "title_chars": events.TITLE_MAX, "notes_chars": events.NOTES_MAX,
                        "location_chars": events.LOCATION_MAX, "upload_mb": settings_service.upload_max_mb(db),
                        "trash_days": settings_service.trash_days(db)},
-            # The server nudges devices with a ticket through the relay; empty relay: nothing goes out.
-            "offers": fields["offers"],
+            # The server nudges devices with a ticket through the relay; empty relay: nothing goes out. ``relay_ok``
+            # (0.9): the relay answered its health check, so notifications of changes can arrive (TIMEIOS-20 EC-13).
+            "offers": {**fields["offers"], "relay_ok": apppush.relay_ok()},
+            "switches": _switches(db, found.device.id),
             "server_id": fields["server_id"],
             "calendar_account": _calendar_account(db, found.device.id),
         }
+
+
+def _switches(db: Any, device_id: int) -> dict[str, bool]:
+    from ..services import reminders
+
+    row = db.get(AppDevice, device_id)
+    assert row is not None
+    return {"reminders": bool(row.reminders), "notifications": reminders.app_notifications(row)}
+
+
+class SwitchesIn(BaseModel):
+    reminders: bool | None = None
+    notifications: bool | None = None
+
+
+@router.get("/device/switches", summary="\"Remind\" and \"Notifications\" of this device")
+def switches(found: Device_) -> dict[str, Any]:
+    with SessionLocal() as db:
+        return {**_switches(db, found.device.id), "relay_ok": apppush.relay_ok()}
+
+
+@router.put("/device/switches", summary="Switch \"Remind\" or \"Notifications\" of this device")
+def set_switches(found: Device_, body: SwitchesIn) -> dict[str, Any]:
+    """TIMEIOS-20 AC-5, AC-12: the same switches the browser shows for this device under Reminders › Devices.
+    ``notifications`` is the module's kind ``changes`` (as ``PUT /push/kinds``)."""
+    from ..services import reminders
+
+    with SessionLocal() as db:
+        account = db.get(AccountRow, found.account.id)
+        assert account is not None
+        return reminders.set_app_switches(db, account, found.device.id, reminders=body.reminders,
+                                          notifications=body.notifications)
 
 
 class PushIn(BaseModel):

@@ -12,6 +12,9 @@ export type ReminderInfo = { minutes: number[]; own: boolean; default: number[];
 
 export type ReminderBrowser = { id: number; browser: string; system: string; installed: boolean; this: boolean; reminders: boolean; quiet: boolean }
 
+/** A device with the app (contract 0.9, `reminder_switches`): "Auf diesem Gerät erinnern" and "Mitteilungen". */
+export type ReminderApp = { id: number; name: string; kind: string; reminders: boolean; notifications: boolean; push: boolean }
+
 export type ReminderCalendar = {
   id: number
   name: string
@@ -29,6 +32,7 @@ export type ReminderSettings = {
   apple: string[]
   this_browser: { subscribed: boolean; reminders: boolean; quiet: boolean }
   browsers: ReminderBrowser[]
+  apps?: ReminderApp[]
   calendars: ReminderCalendar[]
   delivery: { https: boolean; internet: boolean }
   preview: { title: string; text: string; snooze: string; open: string }
@@ -39,6 +43,9 @@ export const remindersApi = {
   notDouble: (on: boolean) => api<ReminderSettings>('/api/reminders', { method: 'PUT', body: { not_double: on } }),
   setDefault: (calendarId: number, choice: string) =>
     api<ReminderSettings>(`/api/reminders/calendars/${calendarId}`, { method: 'PUT', body: { choice } }),
+  /** "Auf diesem Gerät erinnern" of a device with the app, the same switch as in the app. */
+  app: (deviceId: number, reminders: boolean) =>
+    api<ReminderSettings>(`/api/reminders/apps/${deviceId}`, { method: 'PUT', body: { reminders } }),
   device: (on: boolean) => api<ReminderSettings>('/api/notify/webpush/reminders', { method: 'PUT', body: { on } }),
   /** The member's own reminders of an event; `null`: as the calendar's default again. */
   forEvent: (eventId: number, minutes: number[] | null) =>

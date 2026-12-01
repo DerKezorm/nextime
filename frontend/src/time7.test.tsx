@@ -245,6 +245,11 @@ function areaServer(first: ReminderSettings, subscribed = true) {
         state = { ...state, calendars: state.calendars.map((each) => (each.id === id ? { ...each, choice: (body as { choice: string }).choice } : each)) }
         return ok(state)
       }
+      if (path.startsWith('/api/reminders/apps/') && method === 'PUT') {
+        const id = Number(path.split('/').pop())
+        state = { ...state, apps: (state.apps ?? []).map((each) => (each.id === id ? { ...each, reminders: (body as { reminders: boolean }).reminders } : each)) }
+        return ok(state)
+      }
       if (path === '/api/notify/webpush/reminders') return ok((state = { ...state, this_browser: { ...state.this_browser, reminders: (body as { on: boolean }).on } }))
       if (path === '/api/reminders') return ok(state)
       if (path === '/api/notify/webpush' && method === 'GET') return ok({ key: 'BAAA', subscribed, reminders: true })
@@ -311,6 +316,18 @@ describe('TIME-7 the area "Erinnerungen"', () => {
     expect(devices).toContain('schweigt, Apple Kalender erinnert')
     await click(toggle('Nicht doppelt, wenn Apple Kalender schon erinnert'))
     expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/reminders')!.body).toEqual({ not_double: false })
+  })
+
+  it('TIMEIOS-20 AC-12 "Erinnern" of a device with the app is the same switch as in the app (contract 0.9)', async () => {
+    pushBrowser('granted')
+    areaServer(area({ apps: [{ id: 7, name: 'Annas iPad', kind: 'ipados', reminders: true, notifications: true, push: true }] }))
+    await open('/settings/reminders')
+    expect(field('reminder-app-7').textContent).toContain('Annas iPad')
+    expect(field('reminder-app-7').textContent).toContain('erinnert')
+    await click(field('reminder-app-switch-7'))
+    expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/reminders/apps/7')!.body).toEqual({ reminders: false })
+    expect(field<HTMLInputElement>('reminder-app-switch-7').checked).toBe(false)
+    expect(field('reminder-app-7').textContent).toContain('aus')
   })
 
   it('TIME-7 AC-6 "Auf diesem Gerät erinnern" switches this browser only and is kept for its next sign-up', async () => {

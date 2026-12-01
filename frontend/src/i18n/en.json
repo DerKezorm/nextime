@@ -1481,6 +1481,7 @@
       },
       "devices": "Devices with reminders",
       "reminds": "reminds",
+      "appRemind": "“Remind on this device” for {{name}}",
       "off": "off",
       "quiet": "quiet, Apple Calendar reminds",
       "preview": "This is how the reminder looks",

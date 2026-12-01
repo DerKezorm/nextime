@@ -1005,6 +1005,38 @@ def snooze(mark: str, now: datetime | None = None) -> None:
 # --- The area "Reminders" under My account (AC-6, AC-7, AC-8, EC-2, EC-15) -------------------------------------
 
 
+def app_notifications(row: Any) -> bool:
+    """„Mitteilungen“ eines Geräts mit der App: die Art ``changes`` des Gerätemoduls (eine Wahrheit mit
+    ``PUT /push/kinds``), ab Werk an."""
+    from . import geraete
+
+    return bool(geraete.device_of(row).kinds.get(geraete.KIND_CHANGES, True))
+
+
+def set_app_switches(db: Session, account: Account, device_id: int, *, reminders: bool | None = None,
+                     notifications: bool | None = None) -> dict[str, Any]:
+    """„Auf diesem Gerät erinnern“ und „Mitteilungen“ eines Geräts mit der App, aus der App selbst oder aus dem Web
+    (TIMEIOS-20 AC-5, AC-12: derselbe Schalter). Nur eigene Geräte (``404 not_found``). Weckt die Geräte des Kontos."""
+    from ..models import AppDevice
+    from ..vendor import nexgeraete
+    from . import apppush, geraete
+
+    row = db.get(AppDevice, device_id)
+    if row is None or row.account_id != account.id:
+        raise error("not_found", "Not found.", 404)
+    if reminders is not None:
+        row.reminders = reminders
+    if notifications is not None:
+        found = geraete.device_of(row)
+        nexgeraete.push.set_kinds(geraete.Store(db), geraete.CONFIG, found, geraete.holder_of(db, account),
+                                  {geraete.KIND_CHANGES: notifications})
+        db.refresh(row)
+    live.touch_accounts(db, {account.id})
+    db.commit()
+    return {"reminders": bool(row.reminders), "notifications": app_notifications(row),
+            "relay_ok": apppush.relay_ok()}
+
+
 def overview(db: Session, account: Account, session_id: int | None, https: bool) -> dict[str, Any]:
     from . import notify
 
@@ -1024,8 +1056,18 @@ def overview(db: Session, account: Account, session_id: int | None, https: bool)
                      "owner": owner.shown_name if owner else None, "kind": item.kind or "own",
                      "hidden": setting.hidden, "choice": default_choice(item, stored.get(item.calendar.id, "")),
                      "options": options(item)})
+    from ..models import AppDevice
+    from . import apppush
+
+    apps = [{"id": row.id, "name": row.name, "kind": row.kind, "reminders": bool(row.reminders),
+             "notifications": app_notifications(row), "push": bool(row.push_ticket)}
+            for row in db.scalars(select(AppDevice).where(AppDevice.account_id == account.id)
+                                  .order_by(AppDevice.id))]
     result = {
         "not_double": not_double(account),
+        # Die Geräte mit der App (Vertrag 0.9, ``reminder_switches``): „Erinnern“ und „Mitteilungen“ je Gerät.
+        "apps": apps,
+        "relay_ok": apppush.relay_ok(),
         "apple": sorted(apple),
         "this_browser": {"subscribed": own is not None and own.account_id == account.id,
                          "reminders": bool(own.reminders) if own is not None else True,
