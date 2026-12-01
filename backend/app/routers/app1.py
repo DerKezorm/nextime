@@ -30,6 +30,7 @@ from datetime import date, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -63,7 +64,7 @@ WAIT_RECHECK = 5.0
 #: The parts of the interface this server has (``hello``): an app tells an older server by their absence.
 FEATURES = ("pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
             "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
-            "attachments", "trash", "groups")
+            "attachments", "trash", "groups", "member")
 
 
 def _refusal(refusal: Refusal, request: Request | None) -> HTTPException:
@@ -552,3 +553,191 @@ def trash_empty(found: Device_, body: TrashEmptyIn | None = None) -> dict[str, i
     with SessionLocal() as db:
         gone = trash_router.empty(found.account, db, trash_router.EmptyIn(until=body.until if body else None))
     return {"count": gone["events"] + gone["calendars"], **gone}
+
+
+# --- Mitglieder-Wege (0.9, ``member``, Folge 1; TIMEIOS-15 bis 19, 28) -----------------------------------------------
+#
+# ⚠️ **Zweitschriften der Handler, die der Browser benutzt** (wie nexmail 0.37.0 „Pflegen in der App“): Rechte,
+# Grenzen, Fehler und Statuscodes sind dieselben, weil es dieselbe Funktion ist. Das Konto kommt aus
+# ``deps.require_account``, das unter ``/api/app/`` nur das Geräte-Token nimmt (entschieden am Pfad, nicht an dem, was
+# mitkam). Was nur der Browser kann (Passwort ändern, Betreiber-Seiten, frische Anmeldung beim Anbieter), bleibt dort:
+# diese Handler sind hier nicht eingetragen, und ``PUT /profile`` ändert ohne Passwort nur den Anzeigenamen.
+
+
+def _second(path: str, source: APIRouter, endpoint: Any, method: str, summary: str) -> None:
+    """Denselben Handler noch einmal eintragen, mit Form, Statuscode und Wachen des Originals."""
+    for route in source.routes:
+        if isinstance(route, APIRoute) and route.endpoint is endpoint and method in route.methods:
+            router.add_api_route(path, endpoint, methods=[method], response_model=route.response_model,
+                                 status_code=route.status_code, responses=route.responses,
+                                 dependencies=list(route.dependencies), summary=summary,
+                                 description=f"Same as `{method} {route.path}` in the browser.")
+            return
+    raise LookupError(f"{endpoint.__name__} ({method}) is not a route of {source.prefix or source}")
+
+
+def _member_ways() -> None:
+    from . import auth as auth_ways
+    from . import avatars as avatar_ways
+    from . import calendars as calendar_ways
+    from . import events as event_ways
+    from . import nexpaper as nexpaper_ways
+    from . import nextasks as nextasks_ways
+    from . import notify as notify_ways
+    from . import reminders as reminder_ways
+    from . import search as search_ways
+    from . import shares as share_ways
+    from . import sources as source_ways
+    from . import transfer as transfer_ways
+
+    # Profil, Bild, Darstellung (TIMEIOS-19)
+    _second("/profile", auth_ways.router, auth_ways.set_profile, "PUT", "The own display name (username and address "
+            "need the password: in the browser)")
+    _second("/avatar", avatar_ways.router, avatar_ways.set_avatar, "PUT", "Set the own profile picture (the body)")
+    _second("/avatar", avatar_ways.router, avatar_ways.remove_avatar, "DELETE", "Remove the own profile picture")
+    _second("/display", auth_ways.router, auth_ways.set_display, "PUT", "Week start, week numbers, clock, zone, …")
+    _second("/language", auth_ways.router, auth_ways.set_language, "PUT", "The account's language; empty follows "
+            "the device")
+
+    # Kalender (TIMEIOS-15): anlegen, ändern, ordnen, in den Papierkorb; Vorgaben je Kalender
+    _second("/calendars", calendar_ways.router, calendar_ways.list_calendars, "GET",
+            "The calendars by group, as the browser's settings list them")
+    _second("/calendars", calendar_ways.router, calendar_ways.create_calendar, "POST", "A new own calendar")
+    _second("/calendars/order", calendar_ways.router, calendar_ways.order_calendars, "PUT",
+            "The order of the calendars within one group")
+    _second("/calendars/{calendar_id}", calendar_ways.router, calendar_ways.change_calendar, "PATCH",
+            "Change a calendar (name, colour, symbol, background, highlight days, default, defaults)")
+    _second("/calendars/{calendar_id}", calendar_ways.router, calendar_ways.delete_calendar, "DELETE",
+            "Put a calendar with its events into the trash")
+    _second("/calendars/{calendar_id}/reminder", reminder_ways.router, reminder_ways.set_default, "PUT",
+            "The account's default reminder of a calendar")
+    _second("/calendars/{calendar_id}/notify", notify_ways.router, notify_ways.calendar_settings, "GET",
+            "Notifications of changes in a calendar")
+    _second("/calendars/{calendar_id}/notify", notify_ways.router, notify_ways.set_switch, "PUT",
+            "Switch notifications of changes in a calendar on or off")
+
+    # Konten: iCloud, CalDAV, Abo, Feiertage, Google (TIMEIOS-15)
+    _second("/sources", source_ways.router, source_ways.list_sources, "GET",
+            "The sources, their state, and notices about refused changes")
+    _second("/sources/dav", source_ways.router, source_ways.connect, "POST",
+            "Connect iCloud or another CalDAV server (checked at once; the calendars to choose from)")
+    _second("/sources/holidays", source_ways.router, source_ways.holiday_regions, "GET",
+            "Countries and regions for holidays and school holidays")
+    _second("/sources/holidays", source_ways.router, source_ways.set_holidays, "PUT",
+            "Holidays and school holidays of one country")
+    _second("/sources/subscriptions/preview", source_ways.router, source_ways.preview, "POST",
+            "What a subscription link holds")
+    _second("/sources/subscriptions", source_ways.router, source_ways.subscribe, "POST", "Subscribe to a link")
+    _second("/sources/notices/{notice_id}", source_ways.router, source_ways.settle, "POST",
+            "\"Create as a new event\" or \"Discard\"")
+    _second("/sources/{source_id}/calendars", source_ways.router, source_ways.source_calendars, "GET",
+            "The calendars of a source, to choose from")
+    _second("/sources/{source_id}/calendars", source_ways.router, source_ways.choose, "PUT",
+            "The calendars of a source that show in nextime")
+    _second("/sources/{source_id}/calendars/{calendar_id}", source_ways.router, source_ways.leave, "DELETE",
+            "One calendar of a source out of nextime")
+    _second("/sources/{source_id}/reconnect", source_ways.router, source_ways.reconnect, "POST",
+            "A new password for an expired access")
+    _second("/sources/{source_id}/refresh", source_ways.router, source_ways.refresh, "POST", "Fetch again now")
+    _second("/sources/{source_id}/link", source_ways.router, source_ways.change_link, "PUT",
+            "A new link for a subscription")
+    _second("/sources/{source_id}", source_ways.router, source_ways.disconnect, "DELETE",
+            "Disconnect a source; at the source everything stays")
+
+    # Freigaben, Gast-Links, Einladungen (TIMEIOS-16)
+    _second("/shares", share_ways.router, share_ways.overview, "GET",
+            "What the account shares and what is shared with it")
+    _second("/shares/people", share_ways.router, share_ways.people, "GET", "Members by name or address")
+    _second("/shares/notices/{notice_id}", share_ways.router, share_ways.dismiss, "DELETE", "Put a notice away")
+    _second("/calendars/{calendar_id}/sharing", share_ways.router, share_ways.sharing, "GET",
+            "Who the calendar is shared with")
+    _second("/calendars/{calendar_id}/sharing/{person_id}", share_ways.router, share_ways.share, "PUT",
+            "Share with a member, or change the right")
+    _second("/calendars/{calendar_id}/sharing/{person_id}", share_ways.router, share_ways.unshare, "DELETE",
+            "Take a share back")
+    _second("/calendars/{calendar_id}/guest-link", share_ways.router, share_ways.set_link, "PUT",
+            "Switch the guest link on, or change its last day")
+    _second("/calendars/{calendar_id}/guest-link/renew", share_ways.router, share_ways.renew_link, "POST",
+            "A new address for the guest link")
+    _second("/calendars/{calendar_id}/guest-link", share_ways.router, share_ways.revoke_link, "DELETE",
+            "Revoke the guest link")
+    _second("/calendars/{calendar_id}/leave", share_ways.router, share_ways.leave, "POST",
+            "Leave a calendar shared with you")
+    _second("/invitations", source_ways.invitations_router, source_ways.open_invitations, "GET",
+            "The open invitations from now on")
+    _second("/events/{event_id}/answer", event_ways.router, event_ways.answer_invitation, "POST",
+            "Answer an invitation from iCloud, Google or a CalDAV server")
+
+    # nextasks und nexpaper verbinden (TIMEIOS-17), mit Adresse und Schlüssel wie im Browser
+    _second("/nextasks", nextasks_ways.router, nextasks_ways.connection, "GET", "The connection to nextasks")
+    _second("/nextasks", nextasks_ways.router, nextasks_ways.connect, "PUT", "Connect nextasks")
+    _second("/nextasks", nextasks_ways.router, nextasks_ways.disconnect, "DELETE", "Disconnect nextasks")
+    _second("/nextasks/areas", nextasks_ways.router, nextasks_ways.areas, "GET", "The areas of nextasks")
+    _second("/nextasks/areas", nextasks_ways.router, nextasks_ways.choose_areas, "PUT", "Choose the areas to see")
+    _second("/nexpaper", nexpaper_ways.router, nexpaper_ways.connection, "GET", "The connection to nexpaper")
+    _second("/nexpaper", nexpaper_ways.router, nexpaper_ways.connect, "PUT", "Connect nexpaper")
+    _second("/nexpaper", nexpaper_ways.router, nexpaper_ways.disconnect, "DELETE", "Disconnect nexpaper")
+
+    # Export, Import, Umzug als Aufträge mit abrufbarem Stand (TIMEIOS-18)
+    _second("/calendars/{calendar_id}/export.ics", transfer_ways.router, transfer_ways.export_one, "GET",
+            "One calendar as an ICS file")
+    _second("/export.zip", transfer_ways.router, transfer_ways.export_all, "GET", "Every calendar as a ZIP")
+    _second("/imports", transfer_ways.router, transfer_ways.take_file, "POST", "An ICS file (the body): its preview")
+    _second("/imports/{import_id}", transfer_ways.router, transfer_ways.preview, "GET",
+            "The preview of a file for a calendar")
+    _second("/imports/{import_id}/apply", transfer_ways.router, transfer_ways.apply, "POST",
+            "Starts taking the events of the file into the calendar")
+    _second("/imports/{import_id}/state", transfer_ways.router, transfer_ways.import_state, "GET",
+            "The state of an import")
+    _second("/moves", transfer_ways.router, transfer_ways.movable, "GET",
+            "The calendars from iCloud and Google that may move")
+    _second("/calendars/{calendar_id}/move", transfer_ways.router, transfer_ways.move_preview, "GET",
+            "What moving a calendar would do")
+    _second("/calendars/{calendar_id}/move", transfer_ways.router, transfer_ways.move, "POST",
+            "Starts moving a calendar from iCloud or Google")
+    _second("/moves/{client_ref}", transfer_ways.router, transfer_ways.move_state, "GET", "The state of a move")
+
+    # Kommende Termine (TIMEIOS-28)
+    _second("/upcoming", search_ways.router, search_ways.upcoming, "GET",
+            "Every event of the calendars shown, coming then past, a series once")
+
+
+class GoogleStartIn(BaseModel):
+    source_id: int | None = None
+
+
+class GoogleFinishIn(BaseModel):
+    ticket: str = Field(min_length=1, max_length=100)
+
+
+@router.post("/sources/google/start", summary="The address of \"Continue to Google\" for the app")
+def google_start(found: Device_, body: GoogleStartIn, request: Request) -> dict[str, str]:
+    """The app opens ``url`` in the system's sign-in sheet (callback scheme ``nextime``). Google comes back to the
+    server, which leads on to ``nextime://google?ticket=…``; then ``POST /sources/google/finish`` with the ticket."""
+    from ..services import google
+
+    with SessionLocal() as db:
+        account = db.get(AccountRow, found.account.id)
+        assert account is not None
+        base = str(request.base_url).rstrip("/")
+        return {"url": google.start(db, account, base, body.source_id, device_id=found.device.id),
+                "return": google.APP_RETURN}
+
+
+@router.post("/sources/google/finish", summary="Finish \"Continue to Google\" with the ticket of the way back")
+def google_finish(found: Device_, body: GoogleFinishIn) -> dict[str, Any]:
+    """Only the device that started: another device's ticket, a used or an old one answer ``google: expired``.
+    ``google`` as the browser's way back says it (empty: connected, then ``choose`` names the source whose calendars
+    to choose), ``sources`` the list as ``GET /sources``."""
+    from ..services import google
+    from . import sources as source_ways
+
+    with SessionLocal() as db:
+        account = db.get(AccountRow, found.account.id)
+        assert account is not None
+        result = google.app_finish(db, account, found.device.id, body.ticket)
+        db.expire_all()
+        return {**result, "sources": source_ways._rows(db, account)}
+
+
+_member_ways()

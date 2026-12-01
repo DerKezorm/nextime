@@ -1016,6 +1016,12 @@ def _find_import(db: Session, account: Account, import_id: str) -> ImportFile:
     return row
 
 
+def import_status(db: Session, account: Account, import_id: str) -> dict[str, Any]:
+    """Der Stand eines Imports zum Nachfragen, ohne ihn zu starten (``ready`` vor dem Übernehmen); für die App, deren
+    Auftrag weiterläuft, während sie im Hintergrund ist (Vertrag 0.9)."""
+    return _status(_find_import(db, account, import_id))
+
+
 def _own_target(db: Session, account: Account, calendar_id: int) -> calendars.Access:
     """Only own nextime calendars take a file (out of scope: iCloud, Google, CalDAV, shared)."""
     found = calendars.access(db, account.id, calendar_id)

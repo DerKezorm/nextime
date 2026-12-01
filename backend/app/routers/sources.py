@@ -31,7 +31,7 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
-from ..deps import Account, DbSession, OperatorAccount
+from ..deps import Account, DbSession, OperatorAccount, require_account
 from ..services import events, google, holidays, invitations, sources, subscriptions
 
 router = APIRouter(prefix="/api/sources", tags=["sources"])
@@ -205,9 +205,14 @@ def disconnect(source_id: int, account: Account, db: DbSession, drop_waiting: bo
 
 
 @callback_router.get("/api/google/callback", include_in_schema=False)
-def google_callback(account: Account, db: DbSession, code: str = Query(default="", max_length=2000),
+def google_callback(request: Request, db: DbSession, code: str = Query(default="", max_length=2000),
                     state: str = Query(default="", max_length=200),
                     error: str = Query(default="", max_length=200)) -> RedirectResponse:
+    # Ein Start aus der App (Vertrag 0.9) kehrt in die App zurück; abschließen kann nur das Gerät, das begann.
+    back_to_app = google.app_return(code=code, state=state, problem=error)
+    if back_to_app is not None:
+        return RedirectResponse(back_to_app, status_code=303)
+    account = require_account(request)
     return RedirectResponse(google.callback(db, account, code=code, state=state, problem=error), status_code=303)
 
 

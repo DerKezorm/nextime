@@ -109,6 +109,11 @@ def apply(import_id: str, payload: ApplyIn, account: Account, db: DbSession, res
     return state
 
 
+@router.get("/api/imports/{import_id}/state", summary="The state of an import, without starting it")
+def import_state(import_id: str, account: Account, db: DbSession) -> dict[str, Any]:
+    return transfer.import_status(db, account, import_id)
+
+
 @router.get("/api/moves", summary="The calendars from iCloud and Google the member may move")
 def movable(account: Account, db: DbSession) -> dict[str, Any]:
     return {"calendars": transfer.movable(db, account)}

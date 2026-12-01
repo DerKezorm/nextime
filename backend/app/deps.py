@@ -139,12 +139,33 @@ def _bearer(request: Request) -> str:
     return header[7:].strip() if header[:7].lower() == "bearer " else ""
 
 
+#: Die Fläche der iPhone-App: hier zählt nur das Geräte-Token, überall sonst nur das Cookie.
+APP_AREA = "/api/app/"
+
+
+def _device_account(request: Request) -> AccountRow:
+    """Das Konto hinter dem Geräte-Token unter ``/api/app/1`` (Vertrag 0.9, ``member``): dieselbe Prüfung wie jeder
+    Weg der App (``app1._caller``, das Gerätemodul, G12, G26), mit denselben Absagen (``device_disconnected``,
+    ``account_blocked``, ``second_factor_required``)."""
+    from .routers import app1
+
+    found = app1._caller(app1._bearer(request), request)
+    logs.set_actor(found.account.name)
+    return found.account
+
+
 def require_account(request: Request) -> AccountRow:
     """The signed-in account, detached from the database session (routes open their own). A browser brings its
     session cookie.
 
+    ⚠️ **Entschieden wird am Pfad, nicht an dem, was mitgeschickt wurde** (wie nexmail 0.37.0): unter ``/api/app/``
+    zählt nur das Geräte-Token, sonst nur das Cookie. So öffnet ein Gerät keinen Weg des Browsers und ein Cookie
+    keinen der App; die Wege der Mitglieder, die ``app1`` als Zweitschrift einträgt, sind dieselben Handler.
+
     A blocked or deleted account is out at once on every device: an open window hears ``account_blocked`` (and shows
     "Your account is blocked")."""
+    if request.scope.get("path", "").startswith(APP_AREA):
+        return _device_account(request)
     with SessionLocal() as db:
         cookie = request.cookies.get(SESSION_COOKIE)
         account = session_account(db, cookie)

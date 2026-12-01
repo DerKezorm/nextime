@@ -48,6 +48,10 @@ TIMEOUT = httpx.Timeout(20.0, connect=10.0)
 STATE_SECONDS = 600
 
 _states: dict[str, dict[str, Any]] = {}
+#: Rückwege der App (Vertrag 0.9, ``member``): Ticket → was Google zurückgab, für genau das Gerät, das begann.
+_app_tickets: dict[str, dict[str, Any]] = {}
+#: Wohin die App nach Google zurückkehrt (``ASWebAuthenticationSession`` mit dem Schema ``nextime``).
+APP_RETURN = "nextime://google"
 _tokens: dict[int, tuple[str, float]] = {}
 _lock = threading.Lock()
 
@@ -55,6 +59,7 @@ _lock = threading.Lock()
 def forget() -> None:
     with _lock:
         _states.clear()
+        _app_tickets.clear()
         _tokens.clear()
 
 
@@ -183,7 +188,8 @@ def _expire_all(db: Session, problem: str) -> None:
 # --- A member connects (AC-2, AC-8, EC-6, EC-7) ----------------------------------------------------------------------
 
 
-def start(db: Session, account: Account, base: str, source_id: int | None = None) -> str:
+def start(db: Session, account: Account, base: str, source_id: int | None = None, *,
+          device_id: int | None = None) -> str:
     """The address at Google the browser goes to; the answer comes back to ``CALLBACK_PATH``."""
     if not enabled(db):
         raise error("google_not_ready", "Google is not set up on this server.", 409)
@@ -200,7 +206,7 @@ def start(db: Session, account: Account, base: str, source_id: int | None = None
         for key in [key for key, value in _states.items() if value["until"] < now]:
             _states.pop(key, None)
         _states[state] = {"account": account.id, "verifier": verifier, "source": source_id,
-                          "until": now + STATE_SECONDS, "redirect": redirect_uri(db, base)}
+                          "until": now + STATE_SECONDS, "redirect": redirect_uri(db, base), "device": device_id}
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     query = {"client_id": str(settings_service.get(db, "google_client_id")), "redirect_uri": redirect_uri(db, base),
              "response_type": "code", "scope": SCOPES, "access_type": "offline", "prompt": "consent",
@@ -228,6 +234,48 @@ def _post_token(db: Session, data: dict[str, str]) -> dict[str, Any]:
     if answer.status_code >= 400:
         raise RemoteError(AUTH, answer.status_code)
     return body
+
+
+def app_return(*, code: str, state: str, problem: str) -> str | None:
+    """Der Rückweg eines Starts aus der App: kein Cookie, kein Abschluss hier. Google's Antwort wartet unter einem
+    Ticket, das nur in den Link ``nextime://google?ticket=…`` geht; abschließen kann es nur das Gerät, das begann
+    (``app_finish`` mit seinem Token). So verbindet ein fremder Link, den jemand anderes zu Ende klickt, nie dessen
+    Google mit dem Konto des Angreifers (die Antwort landet auf dem Gerät des Klickenden, nicht beim Angreifer).
+    ``None``: kein Start der App, der Browser-Weg gilt."""
+    with _lock:
+        started = _states.get(state)
+        if started is None or started.get("device") is None:
+            return None
+        now = time.monotonic()
+        for key in [key for key, value in _app_tickets.items() if value["until"] < now]:
+            _app_tickets.pop(key, None)
+        ticket = secrets.token_urlsafe(24)
+        _app_tickets[ticket] = {"device": started["device"], "code": code, "state": state, "problem": problem,
+                                "until": now + STATE_SECONDS}
+    return APP_RETURN + "?" + urlencode({"ticket": ticket})
+
+
+def app_finish(db: Session, account: Account, device_id: int, ticket: str) -> dict[str, Any]:
+    """Das Gerät schließt ab, was ``app_return`` aufhob: dieselbe Arbeit wie der Rückweg des Browsers
+    (``callback``), die Antwort als Felder statt als Adresse (``google``: ``expired``, ``denied``, ``failed``,
+    ``other_account``, ``exists``, ``reconnected`` oder leer; ``source``/``choose``: die Quelle)."""
+    with _lock:
+        waiting = _app_tickets.get(ticket or "")
+        if waiting is not None and waiting["device"] == device_id:
+            _app_tickets.pop(ticket, None)
+        else:
+            waiting = None
+    if waiting is None or waiting["until"] < time.monotonic():
+        return {"google": "expired", "source": None, "choose": None}
+    page = callback(db, account, code=waiting["code"], state=waiting["state"], problem=waiting["problem"])
+    from urllib.parse import parse_qs
+
+    found = {key: values[0] for key, values in parse_qs(urlsplit(page).query).items()}
+
+    def number(key: str) -> int | None:
+        return int(found[key]) if found.get(key, "").isdigit() else None
+
+    return {"google": found.get("google", ""), "source": number("source"), "choose": number("choose")}
 
 
 def callback(db: Session, account: Account, *, code: str, state: str, problem: str) -> str:
