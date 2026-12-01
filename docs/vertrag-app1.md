@@ -6,9 +6,19 @@ this text; a change raises `api` or is agreed on both sides first. It follows ne
 token, `hello`, `me`, `changes` with `wait`, the same errors, the same browser pages. What differs, and why, is listed
 in "Differences from nexnotes" at the end.
 
-Status: draft 0.9 (01.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
-`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4, 0.9 with nextime 0.6.0; none
+Status: draft 0.10 (02.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
+`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4, 0.9 with nextime 0.6.0, 0.10 with the module teilen on branch `teilen`; none
 released yet). Every part named **later** before 0.9 is built now; `hello.features` names each.
+
+Changes in 0.10 (02.12.2026, nextime 0.6.0 on branch `teilen`, the shared module teilen 0.1.0; every call of 0.9
+answers in the same form with the same codes):
+- `shares`: sharing the same in every nex app, under `/api/app/1/sharing` (see "Sharing (module teilen)"). New apps
+  use these ways.
+- The member ways of sharing of 0.9 (`/shares…`, `/calendars/{id}/sharing…`, `/guest-link…`, `/leave`) stay and run
+  through the module, with three changes: `email` of a person is always `""` (nobody's address goes to others),
+  `GET /shares/people?q=` finds an address only when it is typed whole (names and usernames as before), and a new
+  share mails the person ("X shared … with you"). Forms, codes and paths of guest links (`/abo/<token>`) are as in
+  0.9.
 
 Changes in 0.9 (01.12.2026, nextime 0.6.0, the server round for stages 5 to 8 of the app; every call of 0.8 answers
 as before):
@@ -24,7 +34,6 @@ as before):
   `nextime://open?…` (see "Links").
 - `calendar_account_claim` (follow-up 4): `POST /calendar-account/claim` takes over a calendar account set up from
   the browser's profile before the app (TIMEIOS-20 AC-13).
-
 Changes in 0.8 (01.12.2026, nextime 0.5.4, the groups of the app's sidebar as the browser's: "Aus nexfolk",
 "Aus nextasks", "Aus nexpaper"; every call of 0.7 answers as before):
 - `calendars[].connection`: the nex app a subscription made over a connection comes from (`"nexfolk"` for the
@@ -730,6 +739,24 @@ calendars to choose with `GET`/`PUT /sources/{id}/calendars`), else as the brows
 `denied`, `failed`, `other_account`, `exists`, `reconnected` with `source`); `sources` as `GET /sources`. Only the
 device that started finishes: another device's ticket, a used one or one older than ten minutes answer `expired`.
 So a link somebody else signs in with never connects their Google to the account of whoever started.
+
+## Sharing (module teilen, `shares`; TIMEIOS-16)
+
+The module's routes, the same as the browser's under `/api/sharing`; the whole description, the answers and the
+codes are in `bauplaene/teilen/SCHNITTSTELLE.md` (vendored as `backend/app/vendor/nexteilen/`). For nextime: the thing
+is `calendar` with the calendar's id; an own calendar offers `read`/`edit` and a guest link (page `/abo/<token>`,
+subscription `/abo/<token>.ics`); one from iCloud, Google or CalDAV offers `busy`/`read` and no guest link;
+subscriptions and holidays answer `409 share_not_shareable`. Pictures come as `/api/app/1/avatars/<id>?v=…` (the
+device's token opens them).
+
+| Way | What |
+|---|---|
+| `GET /sharing/people` | every account of the server with picture and name, never an address |
+| `GET /sharing/people?address=` | the one account with exactly this address, or none |
+| `GET /sharing/calendar/{id}` | the dialog: levels, owner, who has access, own level, guest link (owner only) |
+| `PUT /sharing/calendar/{id}/people/{account}` `{"level"}` | share or change the level; a new share mails the person |
+| `DELETE /sharing/calendar/{id}/people/{account}` | take it back; the own id leaves (204) |
+| `PUT`/`DELETE /sharing/calendar/{id}/guest-link`, `POST …/guest-link/renew` | the guest link |
 
 ## Marks (0.9, `marks`; TIMEIOS-21 AC-8, TIMEIOS-22 AC-11, EC-10)
 

@@ -1,5 +1,9 @@
 """Sharing calendars (TIME-19, ``services/shares.py``) and what a guest with a read link sees (``services/guest.py``).
 
+Since the shared module teilen the page shares through its routes (``/api/sharing/…``, mounted in ``main.py``, the same
+under ``/api/app/1/sharing`` with ``hello.features`` ``shares``); the routes below keep their answers for the clients of
+contract 0.9 and run through the module too.
+
 | Method | Path | What |
 |---|---|---|
 | GET | ``/api/shares`` | "Shares": what the account shares, what is shared with it, notices of calendars that went |
@@ -29,7 +33,7 @@ from pydantic import BaseModel, Field
 from ..config import get_settings
 from ..db import SessionLocal
 from ..deps import Account, DbSession, client_ip
-from ..errors import detail
+from ..errors import detail, error
 from ..security import brake
 from ..services import guest, shares
 from .devices import base_url
@@ -72,8 +76,9 @@ def sharing(calendar_id: int, request: Request, account: Account, db: DbSession)
 @router.put("/api/calendars/{calendar_id}/sharing/{person_id}", summary="Share with a member, or change the right")
 def share(calendar_id: int, person_id: int, payload: RightIn, request: Request, account: Account,
           db: DbSession) -> dict[str, Any]:
-    shares.share(db, account, calendar_id, person_id, payload.right)
-    return shares.sharing(db, account, calendar_id, base_url(request, db))
+    base = base_url(request, db)
+    shares.share(db, account, calendar_id, person_id, payload.right, base)
+    return shares.sharing(db, account, calendar_id, base)
 
 
 @router.delete("/api/calendars/{calendar_id}/sharing/{person_id}", summary="Take a share back")
@@ -187,3 +192,25 @@ def guest_shell(token: str) -> Response:
     if index.is_file():
         return FileResponse(index, headers=headers)
     return HTMLResponse(_BARE, headers=headers)
+
+
+# --- The shared module teilen ---------------------------------------------------------------------------------------
+
+
+def _viewer(account: Account) -> Any:
+    from ..services.teilen_store import viewer_of
+
+    return viewer_of(account)
+
+
+def _refusal(code: str, message: str, status: int, field: str | None = None) -> Exception:
+    return error(code, message, status, **({"field": field} if field else {}))
+
+
+def module_router(prefix: str) -> APIRouter:
+    """The module's routes for the page (``/api/sharing``) or the app (``/api/app/1/sharing``); who asks is decided by
+    the path, as everywhere (``deps.require_account``)."""
+    from ..services.teilen_store import request_store
+    from ..vendor.nexteilen import api as teilen_api
+
+    return teilen_api.router(viewer=_viewer, store=request_store, prefix=prefix, error=_refusal, tags=["shares"])

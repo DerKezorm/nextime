@@ -1,16 +1,15 @@
-/** TIME-19 in the interface: the dialog "Teilen …" for own calendars (people with their right, the guest link) and for
- * calendars from iCloud and Google (whole or busy, the preview), "Freigaben" under Settings, the guest page, and the
- * entries of the calendar menu. */
+/** TIME-19 in the interface: "Teilen …" opens the dialog of the shared module teilen (its own test is
+ * `nexteilen.test.tsx`; here only that nextime opens it on the module's routes with its levels), "Freigaben" under
+ * Settings, the guest page, and the entries of the calendar menu. */
 import App from './App'
 import { calendar, calendarList } from './calendarFakes'
 import type { CalendarEntry } from './features/calendars/api'
 import type { GuestPage as Page, Sharing, SharesOverview } from './features/shares/api'
 import { GuestPage } from './features/shares/GuestPage'
-import { ShareDialog } from './features/shares/ShareDialog'
 import { SharesArea } from './features/shares/SharesArea'
 import i18n from './i18n'
 import { AuthProvider } from './state/auth'
-import { box, byText, calls, choose, click, me, ok, render, serve, settle, signedIn, start, stop, type } from './testing'
+import { box, byText, calls, click, me, ok, render, serve, settle, signedIn, start, stop } from './testing'
 import { Route, Routes } from 'react-router-dom'
 
 const tester = me({ id: 1, name: 'tester', display_name: 'Tester', role: 'operator' })
@@ -42,239 +41,84 @@ function sharing(change: Partial<Sharing> = {}): Sharing {
   }
 }
 
-const LINK = { url: 'https://kalender.example.com/abo/q8Zt3f', feed: 'https://kalender.example.com/abo/q8Zt3f.ics', since: '2026-11-26T15:00:00Z', expires_on: null }
+const LINK = { url: 'https://kalender.example.com/abo/q8Zt3f', feed: 'https://kalender.example.com/abo/q8Zt3f.ics', since: '2026-11-26T15:00:00Z', expires_on: null, readable: true, holds: true }
 
-/** A server that keeps the sharing as the requests change it. */
-function sharingServer(first: Sharing, people: (typeof anna)[] = [anna, ben], account = member) {
-  let state = first
-  serve(signedIn(account, (method, path, body) => {
-    if (path.startsWith('/api/shares/people')) {
-      const query = (new URL(path, 'http://x').searchParams.get('q') ?? '').toLowerCase()
-      return ok({ people: people.filter((person) => person.name.toLowerCase().includes(query) || person.email.includes(query)) })
-    }
-    const person = path.match(/sharing\/(\d+)$/)
-    if (person && method === 'PUT') {
-      const id = Number(person[1])
-      const found = people.find((each) => each.id === id)!
-      const right = (body as { right: 'read' | 'edit' | 'busy' }).right
-      const rest = state.people.filter((each) => each.id !== id)
-      state = { ...state, people: [...rest, { ...found, right, since: '2026-11-26T15:05:00Z' }] }
-      return ok(state)
-    }
-    if (person && method === 'DELETE') {
-      state = { ...state, people: state.people.filter((each) => each.id !== Number(person[1])) }
-      return ok(state)
-    }
-    if (path.endsWith('/guest-link') && method === 'PUT') {
-      state = { ...state, link: { ...LINK, expires_on: (body as { expires_on: string | null }).expires_on } }
-      return ok(state)
-    }
-    if (path.endsWith('/guest-link') && method === 'DELETE') {
-      state = { ...state, link: null }
-      return ok(state)
-    }
-    if (path.endsWith('/sharing')) return ok(state)
-    return undefined
-  }))
+/** A person as the module's routes give it: picture or letter on a colour, never an address. */
+const person = (id: number, name: string) => ({ id, name, picture: null, letter: name.slice(0, 1), hue: 0, color: '#4a6491' })
+
+/** The module's answer for the dialog (`GET /api/sharing/calendar/<id>`). */
+function moduleSharing(change: Record<string, unknown> = {}) {
+  return {
+    thing: { kind: 'calendar', id: 1, name: 'Familie' },
+    levels: ['read', 'edit'],
+    default_level: 'read',
+    owner: person(1, 'Tester'),
+    people: [] as { person: ReturnType<typeof person>; level: string; since: string | null }[],
+    me: { id: 1, level: 'owner', operator: true },
+    guest: { offered: true, allowed: true, link: null as typeof LINK | null },
+    ...change,
+  }
 }
 
-const member = me({ id: 1, name: 'tester', display_name: 'Tester', role: 'member' })
-
-async function dialog(first: Sharing, people?: (typeof anna)[], account = member, onClose: () => void = () => undefined) {
-  sharingServer(first, people, account)
-  await render(
-    <AuthProvider>
-      <ShareDialog calendarId={first.calendar.id} name={first.calendar.name} color={first.calendar.color} onClose={onClose} />
-    </AuthProvider>,
-  )
-}
-
-const field = () => box.querySelector<HTMLInputElement>('[data-testid="share-search"]')!
-
-async function search(text: string) {
-  vi.useRealTimers()
-  type(field(), text)
-  await new Promise((resolve) => setTimeout(resolve, 260))
-  await settle()
-}
-
-describe('TIME-19 the dialog for an own calendar', () => {
-  it('TIME-19 AC-9 says only the owner decides, lists picture, name, address, right and ×, and "Fertig" closes', async () => {
-    await dialog(sharing())
-    const root = box.querySelector('[data-testid="share-dialog"]')!
-    expect(document.querySelector('[role="dialog"]')!.getAttribute('aria-label')).toBe('„Familie“ teilen')
-    expect(root.querySelector('[data-testid="share-hint"]')!.textContent).toBe('Nur du entscheidest, wer diesen Kalender sieht. Weiterteilen kann nur du.')
-    const row = root.querySelector('[data-testid="share-person"]')!
-    expect(row.querySelector('[data-testid="avatar-initial"]')!.textContent).toBe('A')
-    expect(row.textContent).toContain('Anna')
-    expect(row.textContent).toContain('anna@example.com')
-    const right = row.querySelector('select')!
-    expect(right.value).toBe('edit')
-    expect([...right.options].map((option) => option.textContent)).toEqual(['bearbeiten', 'lesen'])
-    expect(row.querySelector('button[aria-label="Anna entfernen"]')).not.toBeNull()
-    expect(byText('Fertig', root)).toBeDefined()
-  })
-
-  it('TIME-19 AC-1 finds members by name or address and gives each a right', async () => {
-    await dialog(sharing({ people: [] }))
-    await search('be')
-    const found = [...box.querySelectorAll('[data-testid="share-found"]')]
-    expect(found.map((item) => item.textContent)).toEqual(['BBenben@example.com'])
-    await click(found[0])
-    expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/calendars/5/sharing/3')?.body).toEqual({ right: 'read' })
-    const row = box.querySelector('[data-testid="share-person"]')!
-    expect(row.textContent).toContain('Ben')
-    await choose(row.querySelector('select')!, 'edit')
-    expect(calls.filter((call) => call.method === 'PUT' && call.path === '/api/calendars/5/sharing/3').at(-1)?.body).toEqual({ right: 'edit' })
-    await click(row.querySelector('button[aria-label="Ben entfernen"]'))
-    expect(calls.some((call) => call.method === 'DELETE' && call.path === '/api/calendars/5/sharing/3')).toBe(true)
-    expect(box.querySelector('[data-testid="share-person"]')).toBeNull()
-  })
-
-  it('TIME-19 EC-8 two of the same name are told apart by their address, whatever the case typed', async () => {
-    const one = { ...anna, id: 7, name: 'Anna Berg', email: 'anna@familie.example.com' }
-    const two = { ...anna, id: 8, name: 'Anna Berg', email: 'anna@verein.example.com' }
-    await dialog(sharing({ people: [] }), [one, two])
-    await search('ANNA BERG')
-    const found = [...box.querySelectorAll('[data-testid="share-found"]')].map((item) => item.textContent)
-    expect(found).toEqual(['AAnna Berganna@familie.example.com', 'AAnna Berganna@verein.example.com'])
-  })
-
-  it('TIME-19 EC-5 a search without hits says so and the guest link stays possible', async () => {
-    await dialog(sharing({ people: [] }), [])
-    await search('zz')
-    expect(box.querySelector('[data-testid="share-nobody"]')!.textContent).toContain('Niemand auf diesem Server passt dazu')
-    expect(box.querySelector('[data-testid="share-link-switch"]')).not.toBeNull()
-    // A member is not offered to invite anybody.
-    expect(box.querySelector('[data-testid="share-invite"]')).toBeNull()
-  })
-
-  it('TIME-19 EC-5 the operator is offered "Person einladen", as in nexnotes', async () => {
-    await dialog(sharing({ people: [] }), [], me({ id: 1, name: 'tester', display_name: 'Tester', role: 'operator' }))
-    await search('zz')
-    const invite = box.querySelector<HTMLAnchorElement>('[data-testid="share-invite"]')!
-    expect(invite.textContent).toBe('Person einladen')
-    expect(invite.getAttribute('href')).toBe('/settings/accounts?invite=1')
-  })
-
-  it('TIME-19 AC-9 "Fertig" with a name typed but nobody chosen says so once, then closes', async () => {
-    const closed = vi.fn()
-    await dialog(sharing({ people: [] }), undefined, member, closed)
-    type(field(), 'Ann')
-    await click(box.querySelector('[data-testid="share-done"]'))
-    expect(closed).not.toHaveBeenCalled()
-    expect(box.querySelector('[data-testid="share-none-chosen"]')!.textContent).toBe('Noch niemand ausgewählt.')
-    await click(box.querySelector('[data-testid="share-done"]'))
-    expect(closed).toHaveBeenCalledTimes(1)
-  })
-
-  it('TIME-19 AC-5 switches the guest link on with an address to copy, "Gilt" until revoked or a day, and revokes it', async () => {
-    await dialog(sharing())
-    const part = () => box.querySelector('[data-testid="share-link"]')!
-    expect(part().textContent).toContain('Link zum Lesen für Gäste ohne Konto')
-    expect(box.querySelector('[data-testid="share-link-text"]')!.textContent).toBe(
-      'Gäste sehen Termine, Zeiten und Orte, aber keine Anhänge. Im Kalender abonnieren oder im Browser ansehen.',
+describe('TIME-19 "Teilen …" opens the dialog of the module teilen', () => {
+  function app(first = moduleSharing()) {
+    let state = first
+    serve(
+      signedIn(tester, (method, path, body) => {
+        if (path === '/api/calendars') return ok(calendarList([calendar(1, 'Familie'), calendar(2, 'Arbeit', { origin: { id: 4, kind: 'icloud', label: 'x', state: 'ok', synced_at: null } })]))
+        if (path.startsWith('/api/sharing/people')) return ok({ people: [person(2, 'Anna'), person(3, 'Ben')] })
+        const one = path.match(/^\/api\/sharing\/calendar\/(\d+)\/people\/(\d+)$/)
+        if (one && method === 'PUT') {
+          const id = Number(one[2])
+          state = { ...state, people: [...state.people.filter((row) => row.person.id !== id), { person: person(id, id === 2 ? 'Anna' : 'Ben'), level: (body as { level: string }).level, since: null }] }
+          return ok(state)
+        }
+        if (path.endsWith('/guest-link') && method === 'PUT') return ok((state = { ...state, guest: { ...state.guest, link: LINK } }))
+        if (path.startsWith('/api/sharing/calendar/')) return ok(state)
+        return undefined
+      }),
     )
-    await click(box.querySelector('[data-testid="share-link-switch"]'))
-    expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/calendars/5/guest-link')?.body).toEqual({ expires_on: null })
-    expect(box.querySelector<HTMLInputElement>('[data-testid="share-link-url"]')!.value).toBe(LINK.url)
-    const valid = box.querySelector<HTMLSelectElement>('[data-testid="share-link-valid"]')!
-    expect(valid.selectedOptions[0].textContent).toBe('bis zum Widerruf')
-    const copied = vi.fn(async () => undefined)
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: copied } })
-    vi.stubGlobal('isSecureContext', true)
-    await click(box.querySelector('[data-testid="share-link-copy"]'))
-    expect(copied).toHaveBeenCalledWith(LINK.url)
-    await choose(valid, 'until')
-    const day = box.querySelector<HTMLInputElement>('[data-testid="share-link-day"]')!
-    expect(day.value).toBe('2026-12-26')
-    await click(box.querySelector('[data-testid="share-link-revoke"]'))
-    expect(calls.some((call) => call.method === 'DELETE' && call.path === '/api/calendars/5/guest-link')).toBe(true)
-    expect(box.querySelector('[data-testid="share-link-url"]')).toBeNull()
-  })
+  }
 
-  it('TIME-19 EC-19 the last day cannot lie in the past', async () => {
-    await dialog(sharing({ link: { ...LINK, expires_on: '2026-12-31' } }))
-    const day = box.querySelector<HTMLInputElement>('[data-testid="share-link-day"]')!
-    expect(day.min).toBe('2026-11-26')
-    expect(day.required).toBe(true)
-  })
-
-  it('TIME-19 AC-7 without the operator\'s guest links the switch is missing', async () => {
-    await dialog(sharing({ links_allowed: false }))
-    expect(box.querySelector('[data-testid="share-link-switch"]')).toBeNull()
-    expect(box.querySelector('[data-testid="share-link-off"]')!.textContent).toBe('Gast-Links hat der Betreiber ausgeschaltet.')
-  })
-
-  it('TIME-19 EC-15 a double click on the switch makes one request, and what stands is the server\'s answer', async () => {
-    await dialog(sharing())
-    const toggle = box.querySelector<HTMLButtonElement>('[data-testid="share-link-switch"]')!
-    toggle.click()
-    toggle.click()
+  async function openFor(name: string) {
+    await render(<AuthProvider><App /></AuthProvider>, '/')
+    const button = [...box.querySelectorAll<HTMLButtonElement>('button[aria-haspopup="menu"]')].find((each) => each.getAttribute('aria-label')?.includes(name))!
+    await click(button)
+    await click([...document.querySelectorAll('[data-testid="calendar-menu"] [role="menuitem"]')].find((item) => item.textContent === 'Teilen …'))
     await settle()
-    expect(calls.filter((call) => call.method === 'PUT' && call.path === '/api/calendars/5/guest-link')).toHaveLength(1)
-    expect(toggle.getAttribute('aria-checked')).toBe('true')
+  }
+
+  it('TIME-19 AC-1 AC-9 shows every account as a picture with its name, shares a tapped one and lists the owner on top', async () => {
+    app()
+    await openFor('Familie')
+    const dialog = document.querySelector('[data-testid="share-dialog"]')!
+    expect(dialog.textContent).toContain('„Familie“ teilen')
+    expect([...dialog.querySelectorAll('[data-testid="share-person"] [data-part="name"]')].map((item) => item.textContent?.trim())).toEqual(['Anna', 'Ben'])
+    expect(dialog.querySelector('[data-testid="share-owner"]')?.textContent).toContain('Eigentümer')
+    expect(dialog.textContent).toContain('Neue Personen lädt der Betreiber unter Einstellungen › Server › Konten ein.')
+    expect(dialog.querySelector('[data-testid="share-invite-link"]')?.getAttribute('href')).toBe('/settings/accounts')
+    await click([...dialog.querySelectorAll<HTMLButtonElement>('[data-testid="share-person"]')].find((item) => item.textContent?.includes('Anna')))
+    const put = calls.find((call) => call.method === 'PUT')
+    expect(put?.path).toBe('/api/sharing/calendar/1/people/2')
+    expect(put?.body).toEqual({ level: 'read' })
+    expect([...dialog.querySelectorAll('[data-testid="share-row"]')].map((row) => row.textContent)).toEqual([expect.stringContaining('Anna')])
+    expect(calls.some((call) => call.path.startsWith('/api/calendars/1/sharing') || call.path.startsWith('/api/shares/people'))).toBe(false)
   })
 
-  it('TIME-19 EC-10 names and addresses with code stay plain text', async () => {
-    const odd = { ...anna, name: '<img src=x onerror=alert(1)>' }
-    await dialog(sharing({ calendar: { id: 5, name: '<b>Familie</b>', color: 'green', kind: 'own' }, people: [{ ...odd, right: 'read', since: '' }] }), [odd])
-    expect(box.querySelector('img')).toBeNull()
-    expect(box.querySelector('b')).toBeNull()
-    expect(box.querySelector('[data-testid="share-person"]')!.textContent).toContain('<img src=x onerror=alert(1)>')
-  })
-})
-
-describe('TIME-19 the dialog for a calendar from iCloud or Google', () => {
-  const icloud = () => sharing({ calendar: { id: 9, name: 'Arbeit', color: 'blue', kind: 'icloud' }, rights: ['read', 'busy'], people: [], link: null, links_allowed: false })
-
-  it('TIME-19 AC-10 shows the origin, that no access is needed, "ganz zeigen | nur belegt" with a preview, "Abbrechen" and "Teilen"', async () => {
-    await dialog(icloud())
-    expect(box.querySelector('[data-testid="share-origin"]')!.textContent).toBe('aus iCloud')
-    expect(box.querySelector('[data-testid="share-source-hint"]')!.textContent).toContain('keinen Zugang zu deinem iCloud-Konto')
-    expect(box.textContent).toContain('Bei „nur belegt“ bleiben Titel, Ort und Notizen bei dir, auch in Suche und Mitteilungen.')
-    await search('ann')
-    await click(box.querySelector('[data-testid="share-found"]'))
-    const preview = box.querySelector('[data-testid="share-preview"]')!
-    expect(preview.textContent).toContain('Du siehst')
-    expect(preview.textContent).toContain('Anna sieht')
-    expect(preview.textContent).toContain('Belegt')
-    await click(box.querySelector('[data-testid="share-seg-read"]'))
-    expect(box.querySelector('[data-testid="share-preview"]')!.textContent).not.toContain('Belegt')
-    await click(box.querySelector('[data-testid="share-seg-busy"]'))
-    expect(byText('Abbrechen', box)).toBeDefined()
-    await click(box.querySelector('[data-testid="share-submit"]'))
-    expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/calendars/9/sharing/2')?.body).toEqual({ right: 'busy' })
+  it('TIME-19 AC-5 makes the guest link with the page and the subscription to copy', async () => {
+    app()
+    await openFor('Familie')
+    await click(document.querySelector('[data-testid="share-guest-make"]'))
+    expect((document.querySelector('[data-testid="share-guest-url"] input') as HTMLInputElement).value).toBe(LINK.url)
+    expect((document.querySelector('[data-testid="share-guest-feed"] input') as HTMLInputElement).value).toBe(LINK.feed)
   })
 
-  it('TIME-19 AC-12 has no guest link', async () => {
-    await dialog(icloud())
-    expect(box.querySelector('[data-testid="share-link"]')).toBeNull()
-    expect(box.querySelector('[data-testid="share-link-switch"]')).toBeNull()
-    expect(box.querySelector('[data-testid="share-link-off"]')).toBeNull()
-  })
-
-  it('TIME-19 AC-10 changes wait for "Teilen"; "Abbrechen" drops them', async () => {
-    const shared = () => icloud()
-    const withAnna = { ...shared(), people: [{ ...anna, right: 'busy' as const, since: '' }, { ...ben, right: 'read' as const, since: '' }] }
-    const closed = vi.fn()
-    await dialog(withAnna, undefined, member, closed)
-    const rows = () => [...box.querySelectorAll('[data-testid="share-person"]')]
-    await click(rows()[0].querySelector('[data-testid="share-seg-read"]'))
-    await click(rows()[1].querySelector('button[aria-label="Ben entfernen"]'))
-    expect(rows()).toHaveLength(1)
-    expect(calls.some((call) => call.method === 'PUT' || call.method === 'DELETE')).toBe(false)
-    await click(box.querySelector('[data-testid="share-cancel"]'))
-    expect(closed).toHaveBeenCalledTimes(1)
-    expect(calls.some((call) => call.method === 'PUT' || call.method === 'DELETE')).toBe(false)
-    // Again, now with "Teilen": both changes go to the server.
-    await dialog(withAnna, undefined, member, closed)
-    await click(rows()[0].querySelector('[data-testid="share-seg-read"]'))
-    await click(rows()[1].querySelector('button[aria-label="Ben entfernen"]'))
-    await click(box.querySelector('[data-testid="share-submit"]'))
-    expect(calls.find((call) => call.method === 'PUT' && call.path === '/api/calendars/9/sharing/2')?.body).toEqual({ right: 'read' })
-    expect(calls.some((call) => call.method === 'DELETE' && call.path === '/api/calendars/9/sharing/3')).toBe(true)
-    expect(closed).toHaveBeenCalledTimes(2)
+  it('TIME-19 AC-2 AC-12 a calendar from iCloud offers "busy only" or whole, and no guest link', async () => {
+    app(moduleSharing({ thing: { kind: 'calendar', id: 2, name: 'Arbeit' }, levels: ['busy', 'read'], guest: { offered: false, allowed: true, link: null } }))
+    await openFor('Arbeit')
+    const levels = [...document.querySelectorAll('[data-testid="share-level"] [role="radio"]')].map((item) => item.textContent)
+    expect(levels).toEqual(['Nur frei/belegt', 'Lesen'])
+    expect(document.querySelector('[data-testid="share-guest"]')).toBeNull()
   })
 })
 

@@ -1318,24 +1318,6 @@
   },
   "shares": {
     "menu": "Share …",
-    "dialog": {
-      "title": "Share “{{name}}”",
-      "onlyYou": "Only you decide who sees this calendar. Only you can share it further.",
-      "search": "Find a member by name or address",
-      "clear": "Clear the search",
-      "found": "Members found",
-      "nobody": "Nobody on this server matches. Sharing works with members only; the read link for guests is still possible.",
-      "right": "Right of {{name}}",
-      "remove": "Remove {{name}}",
-      "done": "Done",
-      "invite": "Invite a person",
-      "noneChosen": "Nobody chosen yet."
-    },
-    "origin": {
-      "icloud": "from iCloud",
-      "google": "from Google",
-      "caldav": "from CalDAV"
-    },
     "kinds": {
       "icloud": "iCloud",
       "google": "Google",
@@ -1348,37 +1330,7 @@
       "busy": "busy only"
     },
     "link": {
-      "title": "Read link for guests without an account",
-      "address": "Address of the link",
-      "copy": "Copy",
-      "copied": "Copied",
-      "valid": "Valid",
-      "untilRevoked": "until revoked",
-      "untilDay": "until a day",
-      "lastDay": "Last day",
-      "revoke": "Revoke link",
-      "view": "View the guest page",
-      "text": "Guests see events, times and places, but no attachments. Subscribe in a calendar or view in the browser.",
-      "off": "The operator switched guest links off.",
-      "unreadable": "After a restored backup the address can no longer be shown; the link still works.",
-      "renew": "New address"
-    },
-    "source": {
-      "noAccess": {
-        "icloud": "The other person needs no access to your iCloud account for this. They see the calendar in nextime and on their iPhone.",
-        "google": "The other person needs no access to your Google account for this. They see the calendar in nextime and on their iPhone.",
-        "caldav": "The other person needs no access to your CalDAV account for this. They see the calendar in nextime and on their iPhone."
-      },
-      "sees": "What {{name}} sees",
-      "youSee": "You see",
-      "theySee": "{{name}} sees",
-      "other": "The other person",
-      "busyText": "With “busy only”, titles, places and notes stay with you, also in search and notifications.",
-      "share": "Share",
-      "busyBlock": "Busy",
-      "exampleTitle": "Team meeting",
-      "exampleTime": "9:30 to 10:30",
-      "examplePlace": "Room North"
+      "untilRevoked": "until revoked"
     },
     "area": {
       "empty": "You share nothing, and nobody shares anything with you. Sharing starts with “Share …” in the menu of a calendar.",

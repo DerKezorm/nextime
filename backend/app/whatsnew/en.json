@@ -16,6 +16,11 @@
         "title": "Open in the app",
         "where": "Open an event",
         "body": "On iPhone and iPad an event opened in the browser has “Open in the app” at the top. Links to events open in the app when it knows this server."
+      },
+      {
+        "title": "Sharing with profile pictures",
+        "where": "Calendar › Share …",
+        "body": "The dialog “Share” is new and the same in every nex app: at the top you search by name or address, below it every account of this server stands with its picture and name to tap; who has access already is grey with a tick. You choose the access first, and under “Has access” you change or remove it. The operator invites new people under Settings › Server › Accounts. Whoever gets a calendar shared receives a mail. nextime no longer shows other people's addresses."
       }
     ],
     "smallTitle": "Also",

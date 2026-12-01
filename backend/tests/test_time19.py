@@ -134,7 +134,8 @@ async def test_time19_ac1_the_owner_finds_members_and_each_right_shows_at_once_w
     familie = make_calendar(client, "Familie")
     found = client.get("/api/shares/people", params={"q": "an"}).json()["people"]
     assert [person["name"] for person in found] == ["Anna"]
-    assert found[0]["email"] == "anna@example.com"
+    # Since the module teilen (decision 2): nobody's address goes to others; the key stays for the clients of 0.9.
+    assert found[0]["email"] == ""
     listening = live.subscribe(anna.id)
     try:
         answer = await asyncio.to_thread(put_share, client, familie, anna.id, RIGHT_EDIT)
@@ -160,7 +161,7 @@ def test_time19_ac9_the_dialog_lists_each_person_with_picture_name_address_and_r
     assert view["rights"] == ["read", "edit"]
     person = view["people"][0]
     assert {key: person[key] for key in ("id", "name", "email", "right")} == {
-        "id": anna.id, "name": "Anna", "email": "anna@example.com", "right": "edit"}
+        "id": anna.id, "name": "Anna", "email": "", "right": "edit"}
     assert "avatar" in person and "color" in person and person["since"]
     assert view["links_allowed"] is True and view["link"] is None
 
@@ -182,8 +183,12 @@ def test_time19_ec8_the_search_ignores_case_and_tells_namesakes_apart_by_their_a
         db.commit()
     for query in ("ANNA BERG", "anna berg", "Anna"):
         found = client.get("/api/shares/people", params={"q": query}).json()["people"]
-        assert sorted(person["email"] for person in found) == ["anna@familie.example.com", "anna@verein.example.com"]
-    assert client.get("/api/shares/people", params={"q": "VEREIN"}).json()["people"][0]["id"] == second.id
+        assert sorted(person["id"] for person in found) == sorted([first.id, second.id])
+    # Since the module teilen (decision 2): namesakes tell apart by their picture and by the whole address typed; a
+    # part of an address finds nobody, and no address is handed out.
+    assert client.get("/api/shares/people", params={"q": "VEREIN"}).json()["people"] == []
+    exact = client.get("/api/shares/people", params={"q": "Anna@Verein.example.com"}).json()["people"]
+    assert [person["id"] for person in exact] == [second.id] and exact[0]["email"] == ""
     # Never the account itself.
     assert client.get("/api/shares/people", params={"q": "tester"}).json()["people"] == []
 

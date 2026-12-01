@@ -23,7 +23,7 @@ import { trashApi } from '../trash/api'
 import { calendarsApi, GROUPS, type CalendarEntry, type CalendarList as List } from './api'
 import { AddCalendar } from '../sources/AddCalendar'
 import { shareKind } from '../shares/api'
-import { ShareDialog } from '../shares/ShareDialog'
+import { CalendarShareDialog } from '../shares/CalendarShareDialog'
 import { CalendarDialog, DeleteCalendarDialog, LeaveCalendarDialog } from './CalendarDialogs'
 import { Swatch } from './Swatch'
 import { NexpaperGroup } from '../nexpaper/NexpaperGroup'
@@ -392,7 +392,7 @@ export function CalendarList({ onNavigate, settings = false }: { onNavigate?: ()
         />
       )}
       {dialog?.kind === 'share' && (
-        <ShareDialog calendarId={dialog.calendar.id} name={dialog.calendar.name} color={dialog.calendar.color} onClose={() => setDialog(null)} />
+        <CalendarShareDialog calendarId={dialog.calendar.id} name={dialog.calendar.name} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'leave' && (
         <LeaveCalendarDialog

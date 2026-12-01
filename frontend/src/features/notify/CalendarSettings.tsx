@@ -23,7 +23,7 @@ import { NewEventDefaults } from '../calendars/NewEventDefaults'
 import { useCalendars } from '../calendars/store'
 import { Swatch } from '../calendars/Swatch'
 import { shareKind } from '../shares/api'
-import { ShareDialog } from '../shares/ShareDialog'
+import { CalendarShareDialog } from '../shares/CalendarShareDialog'
 import { notifyApi, type NotifyBrowser, type NotifySettings, type NotifyText } from './api'
 import { allowBrowser, browserState, stopBrowser, type BrowserState } from './browser'
 
@@ -206,7 +206,7 @@ export function CalendarSettingsPage() {
       </section>
 
       {dialog === 'edit' && entry && <CalendarDialog calendar={entry} onDone={(answer) => (take(answer), setDialog(null), load())} onClose={() => setDialog(null)} />}
-      {dialog === 'share' && <ShareDialog calendarId={calendarId} name={settings.calendar.name} color={settings.calendar.color} onClose={() => (setDialog(null), load())} />}
+      {dialog === 'share' && <CalendarShareDialog calendarId={calendarId} name={settings.calendar.name} onClose={() => (setDialog(null), load())} />}
     </div>
   )
 }

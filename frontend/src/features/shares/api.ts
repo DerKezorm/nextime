@@ -1,6 +1,7 @@
 /**
- * The calls of sharing (TIME-19): who a calendar is shared with and how, the guest link, "Shares" under Settings, and
- * what a guest with a read link sees (without an account).
+ * The calls of sharing (TIME-19) besides the dialog (since the module teilen its own, `vendor/nexteilen`): "Shares"
+ * under Settings with taking a share back and revoking a link there, and what a guest with a read link sees (without an
+ * account).
  */
 import { api } from '../../api/client'
 
@@ -28,12 +29,7 @@ export type ShareNotice = { id: number; calendar: string; owner: string; color: 
 export type SharesOverview = { mine: MineRow[]; with_me: WithMeRow[]; notices: ShareNotice[] }
 
 export const sharesApi = {
-  of: (calendarId: number) => api<Sharing>(`/api/calendars/${calendarId}/sharing`),
-  people: (query: string) => api<{ people: SharePerson[] }>('/api/shares/people', { query: { q: query } }).then((answer) => answer.people),
-  set: (calendarId: number, personId: number, right: ShareRight) => api<Sharing>(`/api/calendars/${calendarId}/sharing/${personId}`, { method: 'PUT', body: { right } }),
   remove: (calendarId: number, personId: number) => api<Sharing>(`/api/calendars/${calendarId}/sharing/${personId}`, { method: 'DELETE' }),
-  setLink: (calendarId: number, expiresOn: string | null) => api<Sharing>(`/api/calendars/${calendarId}/guest-link`, { method: 'PUT', body: { expires_on: expiresOn } }),
-  renewLink: (calendarId: number) => api<Sharing>(`/api/calendars/${calendarId}/guest-link/renew`, { method: 'POST' }),
   revokeLink: (calendarId: number) => api<Sharing>(`/api/calendars/${calendarId}/guest-link`, { method: 'DELETE' }),
   leave: (calendarId: number) => api<void>(`/api/calendars/${calendarId}/leave`, { method: 'POST' }),
   overview: () => api<SharesOverview>('/api/shares'),
@@ -53,11 +49,4 @@ export function shareKind(right: string, origin: { kind: string } | null | undef
   if (right !== 'owner') return null
   if (!origin) return 'own'
   return origin.kind === 'icloud' || origin.kind === 'google' || origin.kind === 'caldav' ? origin.kind : null
-}
-
-/** The day `count` days from today, as `YYYY-MM-DD` on this device's clock. */
-export function dayFrom(count: number): string {
-  const date = new Date()
-  date.setDate(date.getDate() + count)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }

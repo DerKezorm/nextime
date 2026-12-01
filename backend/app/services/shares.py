@@ -11,6 +11,12 @@ device syncs anew (TIME-20 EC-16, EC-5); an ended share takes the calendar out o
 disconnected, its owner's account deleted), the other one finds a notice under "Shared with you" (AC-14, EC-3,
 EC-17, EC-18) until putting it away. Leaving a calendar oneself leaves none.
 
+**Since the shared module teilen** (``vendor/nexteilen``, ``services/teilen_store.py``): who may share, the people of
+the server (never their addresses), sharing, taking back, leaving and the guest link are the module's; the functions
+here keep the answers of before for the routes of before (``/api/calendars/{id}/sharing`` … and the same under
+``/api/app/1``, contract 0.9) and add what sharing does in nextime (``set_right``, ``end``). A new share mails the
+person (the module, through ``post``).
+
 **Guest links** (AC-5): one per own calendar, while the operator allows them (AC-7). The token is 192 random bits;
 the database keeps its hash to find it and the token sealed with the server's key, so the owner can copy the same
 address again (a new one would end every guest's subscription). It holds until revoked or until the chosen last day
@@ -20,8 +26,7 @@ on the server's clock (EC-19); revoked and switched on again, the address is new
 
 from __future__ import annotations
 
-import secrets
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import false, func, insert, literal, or_, select
@@ -44,8 +49,8 @@ from ..models import (
     UtcDateTime,
     utcnow,
 )
-from ..security import decrypt_secret, encrypt_secret, hash_token
-from . import collections, display, live, reminders, settings_service, symbols
+from ..security import decrypt_secret
+from . import collections, live, reminders, settings_service, symbols
 
 #: The kinds of a source whose calendars can be shared (whole or busy only, AC-2).
 SHAREABLE_SOURCES = ("icloud", "google", "caldav")
@@ -76,8 +81,9 @@ def _everything_changed(db: Session, calendar_id: int) -> None:
         calendar.updated_at = utcnow()
 
 
-def set_right(db: Session, calendar_id: int, account_id: int, right: str) -> CalendarShare:
-    """Shares the calendar with the account, or changes the right of its share."""
+def set_right(db: Session, calendar_id: int, account_id: int, right: str, *, commit: bool = True) -> CalendarShare:
+    """Shares the calendar with the account, or changes the right of its share (``commit`` False: the caller commits,
+    the module's routes with the mail in the outbox)."""
     if right not in RIGHTS:
         raise error("invalid_right", "This right does not exist.", 422)
     row = db.get(CalendarShare, (calendar_id, account_id))
@@ -94,11 +100,12 @@ def set_right(db: Session, calendar_id: int, account_id: int, right: str) -> Cal
         row.right = right
     _everything_changed(db, calendar_id)
     live.touch_accounts(db, {account_id})
-    db.commit()
+    if commit:
+        db.commit()
     return row
 
 
-def end(db: Session, calendar_id: int, account_id: int, *, notice: bool = False) -> None:
+def end(db: Session, calendar_id: int, account_id: int, *, notice: bool = False, commit: bool = True) -> None:
     """Takes the share back: the calendar goes from the account and its devices at their next sync; with ``notice``
     the account finds "… is no longer there" under "Shared with you" (AC-14)."""
     row = db.get(CalendarShare, (calendar_id, account_id))
@@ -114,7 +121,8 @@ def end(db: Session, calendar_id: int, account_id: int, *, notice: bool = False)
     notify.share_ended(db, calendar_id, account_id)
     _everything_changed(db, calendar_id)
     live.touch_accounts(db, {account_id})
-    db.commit()
+    if commit:
+        db.commit()
 
 
 # --- Who may share what ------------------------------------------------------------------------------------------
@@ -148,8 +156,10 @@ def _owned(db: Session, account: Account, calendar_id: int) -> tuple[Calendar, s
 
 
 def _person_view(db: Session, person: Account) -> dict[str, Any]:
+    """A person as the routes of before showed it. ``email`` stays as a key for the clients of 0.9, but empty: since
+    the module teilen nobody's address goes to others (decision 2)."""
     gone = person.deleted_at is not None or person.blocked_at is not None
-    return {"id": person.id, "name": person.shown_name, "email": person.email, "color": person.color,
+    return {"id": person.id, "name": person.shown_name, "email": "", "color": person.color,
             "avatar": None if gone or not person.avatar_at else person.avatar_at.isoformat()}
 
 
@@ -161,8 +171,9 @@ def _iso(value: datetime | None) -> str | None:
 
 
 def people(db: Session, account: Account, query: str) -> list[dict[str, Any]]:
-    """Members by name or address, upper and lower case alike (EC-8); never the account itself, nor blocked or deleted
-    ones. Two of the same name tell apart by the address."""
+    """Members by name or username, upper and lower case alike (EC-8), or by exactly their address; never the account
+    itself, nor blocked or deleted ones. Since the module teilen a part of an address finds nobody, and no address is
+    handed out (decision 2)."""
     text = (query or "").strip()
     if not text:
         return []
@@ -173,7 +184,7 @@ def people(db: Session, account: Account, query: str) -> list[dict[str, Any]]:
             Account.id != account.id, Account.blocked_at.is_(None), Account.deleted_at.is_(None),
             or_(func.nx_fold(Account.display_name).like(pattern, escape="\\"),
                 func.nx_fold(Account.name).like(pattern, escape="\\"),
-                func.nx_fold(Account.email).like(pattern, escape="\\")))
+                func.lower(Account.email) == folded))
         .order_by(func.nx_sort(Account.display_name), Account.id).limit(PEOPLE_MAX))
     return [_person_view(db, row) for row in rows]
 
@@ -198,30 +209,61 @@ def sharing(db: Session, account: Account, calendar_id: int, base_url: str) -> d
     }
 
 
-def share(db: Session, account: Account, calendar_id: int, person_id: int, right: str) -> None:
-    """Shares with a member, or changes the right; the same request twice makes one share (EC-9, EC-15)."""
-    calendar, kind = _owned(db, account, calendar_id)
-    if person_id == account.id:
-        raise error("share_self", "You cannot share a calendar with yourself.", 422)
-    if right not in rights_for(kind):
-        raise error("invalid_right", "This right is not offered for this calendar.", 422, field="right")
-    person = db.get(Account, person_id)
-    if person is None or person.deleted_at is not None or person.blocked_at is not None:
-        raise error("person_not_found", "This member does not exist.", 404)
-    set_right(db, calendar.id, person.id, right)
+#: The module's codes as the routes of before named them (contract 0.9; the module's own routes name its codes).
+_OLD_CODES = {
+    "share_not_found": ("not_found", "Not found.", 404),
+    "share_not_allowed": ("calendar_not_own", "Only the owner shares this calendar.", 403),
+    "share_not_shareable": ("calendar_not_shareable", "Subscriptions and holidays are not shared.", 409),
+    "share_level_invalid": ("invalid_right", "This right is not offered for this calendar.", 422),
+    "share_self": ("share_self", "You cannot share a calendar with yourself.", 422),
+    "share_owner": ("share_self", "You cannot share a calendar with yourself.", 422),
+    "share_person_not_found": ("person_not_found", "This member does not exist.", 404),
+    "share_guest_not_offered": ("link_own_only", "Guest links are only for own calendars.", 409),
+    "share_guest_off": ("links_off", "The operator switched guest links off.", 403),
+    "share_date_invalid": ("invalid_date", "This date does not exist.", 422),
+    "share_date_past": ("date_past", "Choose a day from today on.", 422),
+}
+
+
+def _module(db: Session, account: Account, base: str, action: Any) -> Any:
+    """Runs one step of the module teilen for a route of before, its refusal in the words of before, and commits."""
+    from ..vendor import nexteilen
+    from .teilen_store import KIND, TeilenStore, viewer_of
+
+    store = TeilenStore(db, base=base)
+    try:
+        done = action(nexteilen, store, viewer_of(account), KIND)
+    except nexteilen.ShareError as refused:
+        db.rollback()
+        code, text, status = _OLD_CODES.get(refused.code, (refused.code, refused.message, refused.status))
+        field = {"share_level_invalid": "right", "share_date_invalid": "expires_on",
+                 "share_date_past": "expires_on"}.get(refused.code)
+        raise (error(code, text, status, field=field) if field else error(code, text, status)) from None
+    db.commit()
+    return done
+
+
+def share(db: Session, account: Account, calendar_id: int, person_id: int, right: str, base: str = "") -> None:
+    """Shares with a member, or changes the right; the same request twice makes one share (EC-9, EC-15). A new share
+    mails the member (the module teilen)."""
+    _module(db, account, base, lambda module, store, viewer, kind: module.share(store, viewer, kind, calendar_id,
+                                                                                 person_id, right))
 
 
 def unshare(db: Session, account: Account, calendar_id: int, person_id: int) -> None:
     """The owner takes a share back (AC-3): at once, and the other one finds a notice (AC-14)."""
-    calendar = _owned(db, account, calendar_id)[0]
-    end(db, calendar.id, person_id, notice=True)
+    if person_id == account.id:
+        _owned(db, account, calendar_id)
+        return
+    _module(db, account, "", lambda module, store, viewer, kind: module.unshare(store, viewer, kind, calendar_id,
+                                                                                 person_id))
 
 
 def leave(db: Session, account: Account, calendar_id: int) -> None:
     """Somebody leaves a calendar shared with it (AC-4): gone for it, for the owner nothing changes."""
     if db.get(CalendarShare, (calendar_id, account.id)) is None:
         raise error("not_found", "Not found.", 404)
-    end(db, calendar_id, account.id)
+    _module(db, account, "", lambda module, store, viewer, kind: module.leave(store, viewer, kind, calendar_id))
 
 
 # --- Notices ---------------------------------------------------------------------------------------------------------
@@ -346,46 +388,19 @@ def _holds(link: GuestLink, now: datetime | None = None) -> bool:
     return link.expires_at is None or (now or utcnow()) < link.expires_at
 
 
-def _expiry(account: Account, expires_on: str | None) -> tuple[datetime | None, str]:
-    """The chosen last day as the first instant it no longer holds; a day before tomorrow is refused (EC-19)."""
-    if not expires_on:
-        return None, ""
-    try:
-        day = date.fromisoformat(expires_on)
-    except ValueError:
-        raise error("invalid_date", "This date does not exist.", 422, field="expires_on") from None
-    zone = display.zone_of(account)
-    today = utcnow().astimezone(zone).date()
-    if day < today:
-        raise error("date_past", "Choose a day from today on.", 422, field="expires_on")
-    end = datetime.combine(day + timedelta(days=1), datetime.min.time(), tzinfo=zone)
-    return end, day.isoformat()
-
-
 def set_link(db: Session, account: Account, calendar_id: int, expires_on: str | None) -> None:
     """Switches the guest link on, or changes its last day; on only for an own calendar (AC-12) while the operator
-    allows links (AC-7). The same request twice makes one link (EC-15)."""
-    calendar, kind = _owned(db, account, calendar_id)
-    if kind != "own":
-        raise error("link_own_only", "Guest links are only for own calendars.", 409)
-    if not settings_service.get(db, "share_links"):
-        raise error("links_off", "The operator switched guest links off.", 403)
-    expires_at, shown = _expiry(account, expires_on)
-    row = db.scalar(select(GuestLink).where(GuestLink.calendar_id == calendar.id))
-    if row is None:
-        token = secrets.token_urlsafe(24)
-        row = GuestLink(calendar_id=calendar.id, token_hash=hash_token(token),
-                        token_enc=encrypt_secret(token, TOKEN_CONTEXT), created_by=account.id)
-        db.add(row)
-    row.expires_at, row.expires_on = expires_at, shown
+    allows links (AC-7). The same request twice makes one link (EC-15). The module teilen keeps it."""
+    _module(db, account, "", lambda module, store, viewer, kind: module.guest.set_link(store, viewer, kind,
+                                                                                        calendar_id, expires_on))
     live.touch_accounts(db, {account.id})
     db.commit()
 
 
 def revoke_link(db: Session, account: Account, calendar_id: int) -> None:
     """"Revoke link": the address stops at once, for the page and every subscription (EC-1)."""
-    calendar = _owned(db, account, calendar_id)[0]
-    row = db.scalar(select(GuestLink).where(GuestLink.calendar_id == calendar.id))
+    _owned(db, account, calendar_id)
+    row = db.scalar(select(GuestLink).where(GuestLink.calendar_id == calendar_id))
     if row is not None:
         db.delete(row)
     live.touch_accounts(db, {account.id})
@@ -395,28 +410,24 @@ def revoke_link(db: Session, account: Account, calendar_id: int) -> None:
 def renew_link(db: Session, account: Account, calendar_id: int) -> None:
     """A new address for a link whose stored token cannot be read any more (a backup restored with another secret
     key): the old address keeps working until then, the new one replaces it."""
-    calendar = _owned(db, account, calendar_id)[0]
-    row = db.scalar(select(GuestLink).where(GuestLink.calendar_id == calendar.id))
-    if row is None:
-        raise error("not_found", "Not found.", 404)
-    token = secrets.token_urlsafe(24)
-    row.token_hash, row.token_enc = hash_token(token), encrypt_secret(token, TOKEN_CONTEXT)
-    db.commit()
+    _module(db, account, "", lambda module, store, viewer, kind: module.guest.renew(store, viewer, kind, calendar_id))
 
 
 def find_link(db: Session, token: str) -> tuple[GuestLink, Calendar, Account] | None:
-    """The link behind a token while it holds: the operator allows links (AC-7), not revoked, not run out (EC-1,
-    EC-19), its calendar not in the trash (EC-18) and its owner not deleted (EC-17; a blocked owner's link holds)."""
-    if not token or len(token) > 100:
+    """The link behind a token while it holds (the module teilen, ``guest.find``): the operator allows links (AC-7),
+    not revoked, not run out (EC-1, EC-19), its calendar an own one not in the trash (EC-18) and its owner not deleted
+    (EC-17; a blocked owner's link holds)."""
+    from ..vendor import nexteilen
+    from .teilen_store import TeilenStore
+
+    found = nexteilen.guest.find(TeilenStore(db), token)
+    if found is None:
         return None
-    link = db.scalar(select(GuestLink).where(GuestLink.token_hash == hash_token(token)))
-    if link is None or not _holds(link) or not settings_service.get(db, "share_links"):
-        return None
-    calendar = db.get(Calendar, link.calendar_id)
-    if calendar is None or calendar.deleted_at is not None or calendar.source_id is not None:
-        return None
-    owner = db.get(Account, calendar.owner_id)
-    if owner is None or owner.deleted_at is not None:
+    thing, _ = found
+    link = db.scalar(select(GuestLink).where(GuestLink.calendar_id == int(thing.id)))
+    calendar = db.get(Calendar, int(thing.id))
+    owner = db.get(Account, int(thing.owner))
+    if link is None or calendar is None or owner is None:
         return None
     return link, calendar, owner
 

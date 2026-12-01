@@ -72,6 +72,7 @@ from .services import (
     post_store,
     settings_service,
     sync,
+    teilen_store,
     totp,
     updates,
     verbinden_store,
@@ -280,6 +281,10 @@ for module in ROUTERS + FEATURE_ROUTERS:
     app.include_router(module.router)
 # The shared module wasneu: "Was ist neu" under /api/whats-new (the route of before stays in routers/auth.py).
 app.include_router(wasneu_api.router(viewer=whatsnew.viewer))
+# The shared module teilen: the dialog "Share" of the page and of the app (TIME-19 since teilen 0.1.0).
+teilen_store.configure()
+app.include_router(shares_router.module_router("/api/sharing"))
+app.include_router(shares_router.module_router("/api/app/1/sharing"))
 # The shared module geraete (TIME-29): its app routes after nextime's own /api/app/1 routes (two of which keep their
 # old form), its browser routes for the cards under /api/geraete beside the old ones.
 app.include_router(app1_router.module_router)

@@ -16,6 +16,11 @@
         "title": "In der App öffnen",
         "where": "Termin öffnen",
         "body": "Auf dem iPhone und iPad hat ein geöffneter Termin im Browser oben „In der App öffnen“. Links auf Termine gehen in der App auf, wenn sie diesen Server kennt."
+      },
+      {
+        "title": "Teilen mit Profilbildern",
+        "where": "Kalender › Teilen …",
+        "body": "Der Dialog „Teilen“ ist neu und in allen nex-Apps gleich: Oben suchst du nach Name oder Adresse, darunter stehen alle Konten dieses Servers mit Bild und Namen zum Antippen, wer schon Zugriff hat, ist ausgegraut mit Haken. Das Recht wählst du vorher, unter „Hat Zugriff“ änderst oder entfernst du es. Neue Personen lädt der Betreiber unter Einstellungen › Server › Konten ein. Wer einen Kalender neu geteilt bekommt, erhält eine Mail. Adressen anderer zeigt nextime nicht mehr."
       }
     ],
     "smallTitle": "Außerdem",

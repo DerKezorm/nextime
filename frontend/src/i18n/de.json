@@ -1318,24 +1318,6 @@
   },
   "shares": {
     "menu": "Teilen …",
-    "dialog": {
-      "title": "„{{name}}“ teilen",
-      "onlyYou": "Nur du entscheidest, wer diesen Kalender sieht. Weiterteilen kann nur du.",
-      "search": "Mitglied suchen, nach Name oder Adresse",
-      "clear": "Suche leeren",
-      "found": "Gefundene Mitglieder",
-      "nobody": "Niemand auf diesem Server passt dazu. Teilen geht nur mit Mitgliedern; der Link zum Lesen für Gäste bleibt möglich.",
-      "right": "Recht für {{name}}",
-      "remove": "{{name}} entfernen",
-      "done": "Fertig",
-      "invite": "Person einladen",
-      "noneChosen": "Noch niemand ausgewählt."
-    },
-    "origin": {
-      "icloud": "aus iCloud",
-      "google": "aus Google",
-      "caldav": "aus CalDAV"
-    },
     "kinds": {
       "icloud": "iCloud",
       "google": "Google",
@@ -1348,37 +1330,7 @@
       "busy": "nur belegt"
     },
     "link": {
-      "title": "Link zum Lesen für Gäste ohne Konto",
-      "address": "Adresse des Links",
-      "copy": "Kopieren",
-      "copied": "Kopiert",
-      "valid": "Gilt",
-      "untilRevoked": "bis zum Widerruf",
-      "untilDay": "bis zu einem Tag",
-      "lastDay": "Letzter Tag",
-      "revoke": "Link widerrufen",
-      "view": "Gast-Seite ansehen",
-      "text": "Gäste sehen Termine, Zeiten und Orte, aber keine Anhänge. Im Kalender abonnieren oder im Browser ansehen.",
-      "off": "Gast-Links hat der Betreiber ausgeschaltet.",
-      "unreadable": "Die Adresse lässt sich nach einer eingespielten Sicherung nicht mehr anzeigen; der Link gilt weiter.",
-      "renew": "Neue Adresse"
-    },
-    "source": {
-      "noAccess": {
-        "icloud": "Die andere Person braucht dafür keinen Zugang zu deinem iCloud-Konto. Sie sieht den Kalender in nextime und auf ihrem iPhone.",
-        "google": "Die andere Person braucht dafür keinen Zugang zu deinem Google-Konto. Sie sieht den Kalender in nextime und auf ihrem iPhone.",
-        "caldav": "Die andere Person braucht dafür keinen Zugang zu deinem CalDAV-Konto. Sie sieht den Kalender in nextime und auf ihrem iPhone."
-      },
-      "sees": "Was {{name}} sieht",
-      "youSee": "Du siehst",
-      "theySee": "{{name}} sieht",
-      "other": "Die andere Person",
-      "busyText": "Bei „nur belegt“ bleiben Titel, Ort und Notizen bei dir, auch in Suche und Mitteilungen.",
-      "share": "Teilen",
-      "busyBlock": "Belegt",
-      "exampleTitle": "Teamrunde",
-      "exampleTime": "9:30 bis 10:30",
-      "examplePlace": "Raum Nord"
+      "untilRevoked": "bis zum Widerruf"
     },
     "area": {
       "empty": "Du teilst nichts, und niemand teilt etwas mit dir. Teilen geht über „Teilen …“ im Menü eines Kalenders.",
