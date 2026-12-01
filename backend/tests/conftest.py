@@ -229,6 +229,15 @@ def client() -> Iterator[TestClient]:
 
 
 @pytest.fixture
+def unreachable_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """For tests of what an unreachable source does: one failed round is enough (the count of failures before it
+    turns "unreachable" has its own tests in ``test_sync_retry.py``)."""
+    from app.services import sync
+
+    monkeypatch.setattr(sync, "FAILURES_UNTIL_UNREACHABLE", 1)
+
+
+@pytest.fixture
 def operator(client: TestClient) -> Account:
     """The signed-in operator ``tester``."""
     return _operator(client)

@@ -61,6 +61,13 @@ INTERVALS = {SOURCE_ICLOUD: 60, SOURCE_CALDAV: 60, SOURCE_GOOGLE: 60, SOURCE_SUB
              SOURCE_HOLIDAYS: 86400}
 #: The longest wait after rounds that found a source not answering (it asks to slow down, or is away).
 LONGEST_WAIT = 900
+#: A source with a long round (a subscription, the holidays) asks again after these waits when a round failed, one
+#: after the other, never later than its own round would: one fetch that did not come through does not hide it for an
+#: hour.
+RETRY_WAITS = (300, 900, 1800, 3600)
+#: A source turns "unreachable" only after this many failed rounds in a row; until then it keeps its state and its
+#: last events, and a round that works starts the count anew.
+FAILURES_UNTIL_UNREACHABLE = 3
 #: An access that expired is tried again at most this often (TIME-15 EC-1).
 EXPIRED_RETRY = 3600
 #: The most one round of one source may take altogether (TIME-15 EC-17, AC-4).
@@ -174,11 +181,23 @@ def _worked(db: Session, source: Source) -> None:
     source.due_at = clock() + timedelta(seconds=INTERVALS[source.kind])
 
 
-def _failed(db: Session, source: Source, problem: str) -> None:
-    source.failures += 1
-    wait = min(INTERVALS[source.kind] * (2 ** min(source.failures - 1, 4)), max(LONGEST_WAIT, INTERVALS[source.kind]))
+def retry_wait(kind: str, failures: int) -> int:
+    """Seconds until a source asks again after ``failures`` failed rounds in a row."""
+    interval = INTERVALS[kind]
+    if interval <= LONGEST_WAIT:
+        return min(interval * (2 ** min(failures - 1, 4)), LONGEST_WAIT)
+    return min(RETRY_WAITS[min(failures, len(RETRY_WAITS)) - 1], interval)
+
+
+def fail(db: Session, source: Source, problem: str) -> None:
+    source.failures = (source.failures or 0) + 1
+    wait = retry_wait(source.kind, source.failures)
     source.due_at = clock() + timedelta(seconds=wait)
-    set_state(db, source, STATE_UNREACHABLE, problem)
+    if source.failures >= FAILURES_UNTIL_UNREACHABLE:
+        set_state(db, source, STATE_UNREACHABLE, problem)
+    else:
+        logger.info("Source round failed, asking again source=%s kind=%s failures=%s problem=%s wait=%s", source.id,
+                    source.kind, source.failures, problem, wait)
 
 
 def _expired(db: Session, source: Source, problem: str = "credentials") -> None:
@@ -251,7 +270,7 @@ def run_source(source_id: int, *, force: bool = False, only_push: bool = False) 
                 logger.exception("Sync round failed source=%s kind=%s", source_id, source.kind)
                 source = db.get(Source, source_id)
                 if source is not None:
-                    _failed(db, source, "error")
+                    fail(db, source, "error")
             db.commit()
         return True
     finally:
@@ -315,7 +334,7 @@ def _handle(db: Session, source: Source, exc: RemoteError) -> None:
     if exc.kind == AUTH:
         _expired(db, source)
     else:
-        _failed(db, source, exc.kind if exc.status == 0 else f"{exc.kind}_{exc.status}")
+        fail(db, source, exc.kind if exc.status == 0 else f"{exc.kind}_{exc.status}")
 
 
 # --- Pulling --------------------------------------------------------------------------------------------------------

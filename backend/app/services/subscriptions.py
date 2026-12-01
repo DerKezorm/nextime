@@ -390,12 +390,13 @@ def round_(db: Session, source: Source, *, force: bool = False) -> None:
                             modified="" if force else str(options.get("modified", "")))
         feed = parse(fetched.text) if fetched.text is not None else None
     except FetchError as exc:
-        source.failures += 1
-        source.due_at = sync.clock() + _hour()
         if exc.code == "subscription_login_refused":
+            source.failures += 1
+            source.due_at = sync.clock() + _hour()
             sync.set_state(db, source, STATE_EXPIRED, "credentials")
         else:
-            sync.set_state(db, source, "unreachable", exc.code)
+            # Asks again in a few minutes; "unreachable" only after several failures in a row (sync.fail).
+            sync.fail(db, source, exc.code)
         return
     if feed is not None:
         for calendar in db.scalars(select(Calendar).where(Calendar.source_id == source.id)):

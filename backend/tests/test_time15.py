@@ -317,6 +317,7 @@ def test_time15_ec19_zone_whole_days_series_and_unknown_fields_come_back_unharme
 # --- Waiting, refusals, restarts (EC-2, EC-5, EC-6, EC-7, EC-17) ------------------------------------------------------
 
 
+@pytest.mark.usefixtures("unreachable_at_once")
 def test_time15_ec2_ec5_away_the_change_waits_the_copy_stays_and_goes_out_later(
         dav_server: str, client: TestClient, account: Account, remote: Remote) -> None:
     arbeit = remote.calendar("Arbeit")
@@ -689,6 +690,7 @@ def test_time15_ec3_a_deletion_that_waited_loses_against_a_newer_version_at_the_
     assert [(item["title"], item["lost"]) for item in notices] == [("Elternabend", None)]
 
 
+@pytest.mark.usefixtures("unreachable_at_once")
 @pytest.mark.parametrize("answer", [
     (503, b""), (408, b""), (403, b'{"error": {"errors": [{"reason": "rateLimitExceeded"}]}}'),
     (403, b'{"error": {"errors": [{"reason": "userRateLimitExceeded"}]}}')], ids=["503", "408", "403-rate", "403-user"])
@@ -755,6 +757,7 @@ def test_time15_ec1_an_expired_access_is_tried_again_once_an_hour_not_every_minu
     assert len(SWITCHES.seen) > asked
 
 
+@pytest.mark.usefixtures("unreachable_at_once")
 def test_time15_ec17_ac4_a_hanging_source_ends_its_round_in_time_and_does_not_hold_up_others(
         dav_server: str, client: TestClient, account: Account, remote: Remote,
         monkeypatch: pytest.MonkeyPatch) -> None:

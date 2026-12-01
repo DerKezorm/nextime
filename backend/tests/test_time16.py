@@ -276,6 +276,7 @@ def test_time16_ec7_the_same_google_account_again_makes_no_second_connection(
         assert db.scalar(select(func.count()).select_from(Source)) == 1
 
 
+@pytest.mark.usefixtures("unreachable_at_once")
 def test_time16_ec8_google_away_or_slowing_down_keeps_the_copy(client: TestClient, account: Account,
                                                                fake: FakeGoogle, remote: Remote) -> None:
     beirat = _google_calendar(remote, fake, "Elternbeirat")

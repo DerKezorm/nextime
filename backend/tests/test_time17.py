@@ -136,6 +136,7 @@ def test_time17_ac5_the_row_names_the_link_without_secret_fetch_again_and_remove
     assert all(row["group"] != "subscriptions" for row in calendars_of(client)["calendars"])
 
 
+@pytest.mark.usefixtures("unreachable_at_once")
 def test_time17_ec1_a_broken_link_keeps_the_last_events_and_says_since_when(
         client: TestClient, account: Account, feeds: Feeds) -> None:
     feeds.answers[ABFALL] = (200, feed(_event("a@x", "Gelbe Tonne", "20270105")), {})

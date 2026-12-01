@@ -224,6 +224,7 @@ def remote() -> Iterator[Remote]:
     yield from remote_account()
 
 
+@pytest.mark.usefixtures("unreachable_at_once")
 def test_time22_ec8_a_source_that_does_not_answer_is_searched_as_last_known_with_its_state(
         dav_server: str, client: TestClient, account: Account, remote: Remote) -> None:
     arbeit = remote.calendar("Arbeit")

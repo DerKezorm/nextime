@@ -98,6 +98,7 @@ def test_a_member_reaches_the_own_network_only_when_the_operator_allows_it(
             addresses.for_account(db, member.id)(outbound.ip_of("127.0.0.1"))
 
 
+@pytest.mark.usefixtures("unreachable_at_once")
 def test_every_round_checks_the_server_again(dav_server: str, client: TestClient, account: object,
                                              remote: RemoteAccount, monkeypatch: pytest.MonkeyPatch) -> None:
     remote.calendar("Arbeit")
