@@ -80,6 +80,10 @@ class TeilenStore:
                                guest=source == "own", link=LINK.format(id=calendar.id))
 
     def shares(self, kind: str, thing_id: Any) -> list[nexteilen.Share]:
+        # A calendar in the trash keeps its shares for its way back (TIME-23); nobody leaves it there, the notice "…
+        # is no longer there" stands for it (teilen 0.1.1 lets an app decide this here).
+        if self.thing(kind, thing_id) is None:
+            return []
         rows = self.db.execute(select(CalendarShare).join(Account, Account.id == CalendarShare.account_id)
                                .where(CalendarShare.calendar_id == int(thing_id), Account.deleted_at.is_(None))
                                .order_by(CalendarShare.created_at, CalendarShare.account_id)).scalars()

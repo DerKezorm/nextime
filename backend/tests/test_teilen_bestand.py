@@ -142,3 +142,16 @@ def test_the_app_names_shares_and_shares_through_the_modules_routes(client: Test
         assert client.get(f"/api/app/1/sharing/calendar/{family}").status_code == 401
         assert phone.get(f"/api/sharing/calendar/{family}", headers=headers).status_code == 401
     assert (family, ben.id, "edit") in _rows()
+
+
+def test_a_calendar_in_the_trash_keeps_its_shares_for_its_way_back(client: TestClient, operator: Account) -> None:
+    """teilen 0.1.1 lets people leave a thing in the trash where the app lists their shares; nextime lists none there:
+    the shares wait for the calendar's way back (TIME-23), as before the module."""
+    family = make_calendar(client, "Familie")
+    ben = make_account("ben")
+    assert client.put(f"/api/sharing/calendar/{family}/people/{ben.id}", json={"level": "read"}).status_code == 200
+    assert client.delete(f"/api/calendars/{family}").status_code == 200
+    with new_client(ben) as theirs:
+        left = theirs.delete(f"/api/sharing/calendar/{family}/people/{ben.id}")
+    assert left.status_code == 404 and left.json()["detail"]["code"] == "share_not_found"
+    assert (family, ben.id, "read") in _rows()
