@@ -19,7 +19,7 @@ import { api, authApi, type Me, type MyProvider } from '../../api/client'
 import { AccountButton } from '../../components/AccountButton'
 import { Avatar } from '../../components/Avatar'
 import { useOffline } from '../../features/offline/connection'
-import { browserLanguage, changeLanguage, languageOptions, type LanguageOption } from '../../i18n'
+import { browserLanguage, BUILT_IN, changeLanguage, languageOptions, type LanguageOption } from '../../i18n'
 import { confirmOf } from '../../lib/accountButton'
 import { copyText } from '../../lib/copy'
 import { errorText, problemText, signInErrorText } from '../../lib/errors'
@@ -31,7 +31,7 @@ import { useDisplay } from '../../lib/useDisplay'
 import { waitingChanges } from '../../state/account'
 import { useAuth } from '../../state/auth'
 import { SignOutCard, UnconfirmedEmailBox } from '../../vendor/nexkonten/AccountCards'
-import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, fieldLabel, PAGES, passwordChanged, screenFields, SECOND_FACTOR_STATE, showUnconfirmed, USERNAME_MAX } from '../../vendor/nexkonten/konten'
+import { DISPLAY_NAME_MAX, EMAIL_MAX, FIELDS, fieldLabel, languageField, PAGES, passwordChanged, screenFields, SECOND_FACTOR_STATE, showUnconfirmed, USERNAME_MAX } from '../../vendor/nexkonten/konten'
 import { Badge, Box, Card, CheckboxRow, ConfirmDialog, Field, Notice, Row, Rows, SelectField } from '../../vendor/nexui'
 import { pagePart } from './accountPages'
 import { Notice as Done, PasskeysBox, RemainingAccess, SecondFactorOffNotice, SessionsBox } from './SecurityBoxes'
@@ -77,7 +77,8 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
   const [problem, setProblem] = useState<string | null>(params.get('error') ? signInErrorText(params.get('error')!) : null)
   const [dialogProblem, setDialogProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [languages, setLanguages] = useState<LanguageOption[]>([])
+  // The shipped languages at once (the kept one shows by its name from the start), the operator's added ones follow.
+  const [languages, setLanguages] = useState<LanguageOption[]>(() => BUILT_IN.map((entry) => ({ ...entry, added: false })))
   useEffect(() => {
     void languageOptions().then(setLanguages)
   }, [])
@@ -120,6 +121,9 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
   /** The hints under a field of the profile, each joined to it by aria-describedby (konten 0.3.7, `screenFields`). */
   const hintsOf = (field: 'displayName' | 'username' | 'email') =>
     (screenFields('profile').find((entry) => entry.field === field)?.hints ?? []).map((key) => t(key))
+
+  /** The field language (konten 1.2.0): the language the account keeps, "" as "As the browser". */
+  const language = languageField(me.language, languages, t)
 
   const saveProfile = (password: string) =>
     run(async () => {
@@ -281,15 +285,14 @@ export function AccountTab({ part }: { part?: AccountPart } = {}) {
               <Field label={t('account.currentPassword')} value={own} onChange={(event) => setOwn(event.target.value)} type="password" autoComplete="current-password" />
             </ConfirmDialog>
           )}
+          {/* The language the account keeps, never the page's (konten 1.2.0, `languageField`): "" is "As the
+              browser", the first choice; saving it puts the page back into the browser's language. */}
           <SelectField
-            label={t(pagePart('profile', 'language').title)}
-            value={me.language}
-            hints={[t('me.looks.languageHint')]}
+            label={t(FIELDS.language.label)}
+            value={language.value}
+            hints={[t(FIELDS.language.hint)]}
             data-testid="language-select"
-            options={[
-              { value: '', label: t('me.looks.browser') },
-              ...languages.map((option) => ({ value: option.code, label: option.added ? `${option.name} ${t('me.looks.byOperator')}` : option.name })),
-            ]}
+            options={language.choices}
             onChange={(event) => {
               const code = event.target.value
               void run(async () => {

@@ -112,6 +112,22 @@ def bestand():
 
     Gives back what the old database had (columns per table, rows per counted table), read before the start.
     """
+    yield from _laden()
+
+
+#: Since konten 1.2.0: what nextime 0.4.0 to 0.5.2 kept at a sign-in in its own column ``browser_language`` (the
+#: fixture's accounts never signed in from a browser that sent a language): jonas last came from an English browser.
+BROWSER_DER_VORFASSUNG = {"jonas": "en"}
+
+
+@pytest.fixture
+def bestand_mit_browser():
+    """As ``bestand``, with the browser languages of ``BROWSER_DER_VORFASSUNG`` written before the start, as the
+    version of before kept them."""
+    yield from _laden(BROWSER_DER_VORFASSUNG)
+
+
+def _laden(browser_sprachen: dict[str, str] | None = None):
     engine.dispose()
     ziel = get_settings().database_path
     for rest in ("", "-wal", "-shm"):
@@ -125,6 +141,8 @@ def bestand():
         verbindung.execute("UPDATE accounts SET deleted_at = datetime('now') WHERE deleted_at IS NOT NULL")
         # A paired device rests after 365 days unused.
         verbindung.execute("UPDATE app_devices SET last_used_at = datetime('now')")
+        for name, sprache in (browser_sprachen or {}).items():
+            verbindung.execute("UPDATE accounts SET browser_language = ? WHERE name = ?", (sprache, name))
         verbindung.commit()
     finally:
         verbindung.close()
@@ -668,3 +686,37 @@ def test_after_the_modules_pass_the_update_check_stays_on_and_the_page_server_an
     assert zustand.status_code == 200, zustand.text
     assert {"version", "newer", "update_check", "https", "internet", "zone"} <= set(zustand.json())
     assert zustand.json()["update_check"] is True
+
+
+# --- After the language pass (konten 1.2.0, post 1.2.0) -------------------------------------------------------------
+
+
+def _sprache(name: str) -> tuple[str, str, str]:
+    """The account's own language, its browser's and the language nextime writes its mails in."""
+    from app.services import kontenpost
+
+    with SessionLocal() as db:
+        person = db.query(Account).filter_by(name=name).one()
+        return person.language, person.browser_language, kontenpost.mail_language(db, person.id)
+
+
+def test_after_the_language_pass_a_chosen_language_stays_and_the_rest_hear_the_operators(bestand):
+    """The operator of 0.4.0 chose German at the setup: it stays theirs. The others chose nothing and no browser of
+    theirs named a language: their mails speak the operator's language, as before."""
+    assert _sprache("betrieb") == ("de", "", "de")
+    for name in ("erika-muster", "jonas", "mona"):
+        assert _sprache(name) == ("", "", "de"), name
+
+
+def test_after_the_language_pass_the_kept_browser_language_stays_and_the_mails_speak_it(bestand_mit_browser, post):
+    """The column ``browser_language`` was nextime's before the module had one: its values stay, and a mail of the
+    module ("Forgot your password?") speaks the browser's language before the operator's."""
+    assert _sprache("jonas") == ("", "en", "en")
+    assert _sprache("mona") == ("", "", "de")
+    for name, satz in (("jonas", "A link for a new password was made for your account"),
+                       ("mona", "Für dein Konto")):
+        post.clear()
+        brake.forget()
+        antwort = browser().post("/api/auth/forgot", json={"name": name})
+        assert antwort.status_code == 202, antwort.text
+        assert len(post) == 1 and satz in post[0]["text"], (name, post[0]["text"][:200] if post else None)

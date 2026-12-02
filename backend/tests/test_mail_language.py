@@ -1,12 +1,13 @@
-"""Mails in the language of whoever receives them: the receiver's account language,
-else their browser's at the last sign-in; else whoever sends the mail off (their account, their page, their browser);
-else the instance's (the first operator's has no language of its own); else English. ``de-AT`` counts as
-``de``. An invitation goes to an address no account has yet, so it speaks the inviter's language. Since the shared post
-module the letters are its (``vendor/nexpost``, the same in every nex app); the texts are compared word for word where a
-word is the proof."""
+"""Mails in the language of whoever receives them, the same in every app since konten 1.2.0 and post 1.2.0: the
+receiver's own language, else their browser's (kept at the setup, the invitation and every sign-in), else the
+operator's own, else the operator's browser's, else English (``kontenpost.mail_language``). An invitation goes to an
+address no account has yet: the operator's language. The operator's test mail asks the operator and the page before the
+server. The letters are the shared post module's (``vendor/nexpost``, the same in every nex app); the texts are compared
+word for word where a word is the proof."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from email.message import EmailMessage
 
@@ -15,7 +16,7 @@ from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
 from app.models import Account
-from app.services import mailer, settings_service
+from app.services import settings_service
 
 from .conftest import PASSWORD, make_account
 from .oidc_helpers import FakeProvider, configure, fresh_browser, sign_in_via_oidc
@@ -78,11 +79,61 @@ def _body(message: EmailMessage) -> str:
     return str(plain.get_content() if plain is not None else message.get_content())
 
 
-def test_mail_language_takes_the_first_it_has_and_a_region_counts_as_its_language() -> None:
-    assert mailer.mail_language("de-AT") == "de"
-    assert mailer.mail_language("", None, "fr", "DE_ch", "en") == "de"
-    assert mailer.mail_language("fr", "") == "en"
-    assert mailer.mail_language() == "en"
+def _queued_subjects() -> list[str]:
+    from sqlalchemy import select
+
+    from app.models_accounts import MailOutbox
+
+    with SessionLocal() as db:
+        return [json.loads(letter)["subject"] for letter in db.scalars(select(MailOutbox.letter).order_by(MailOutbox.id))]
+
+
+def test_the_mail_new_sign_in_speaks_the_browser_of_an_account_without_a_language(
+        client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:
+    """konten 1.2.0: the account chose nothing, the operator chose English; the browser it signs in with speaks
+    German, and the mail about that sign-in (from a browser it never used) is German."""
+    _set("tester", language="en")
+    make_account("zoe")
+    with fresh_browser(client) as browser:
+        answer = browser.post("/api/auth/login", json={"name": "zoe", "password": PASSWORD},
+                              headers={"Accept-Language": "de-AT,de;q=0.9,en;q=0.8"})
+        assert answer.status_code == 200, answer.text
+    assert _get("zoe").browser_language == "de"
+    assert _queued_subjects()[-1] == "Neue Anmeldung bei nextime"
+
+
+def test_the_link_mailed_while_accepting_an_invitation_speaks_the_new_accounts_browser(
+        client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:
+    """konten 1.2.0: the invitation chooses no language, the browser that accepts it speaks German; the link for the
+    address typed there goes out before the session starts, and already in German (the operator chose English)."""
+    _set("tester", language="en")
+    made = client.post("/api/invites", json={"email": "", "send": False})
+    assert made.status_code == 201, made.text
+    token = made.json()["link"].rstrip("/").rsplit("/", 1)[-1]
+    with fresh_browser(client) as browser:
+        answer = browser.post(f"/api/invite/{token}", headers={"Accept-Language": "de-CH,de;q=0.9"},
+                              json={"display_name": "Nora", "name": "nora", "email": "nora@example.com",
+                                    "password": PASSWORD, "password_confirm": PASSWORD})
+        assert answer.status_code == 200, answer.text
+    assert (_get("nora").language, _get("nora").browser_language) == ("", "de")
+    assert _queued_subjects()[-1] == "Bestätige deine Adresse für nextime"
+
+
+def test_a_letter_of_the_app_takes_the_same_language(client: TestClient, operator: Account) -> None:
+    """The post store names the same language for the app's own letters (``Store.recipient``): the account's, else
+    its browser's, else the operator's."""
+    from app.services.post_store import PostStore
+
+    _set("tester", language="en")
+    make_account("zoe")
+    _set("zoe", browser_language="de")
+    with SessionLocal() as db:
+        found = PostStore(db).recipient(_get("zoe").id)
+        assert found is not None and found.language == "de"
+        _set("zoe", language="fr")
+        db.expire_all()
+        found = PostStore(db).recipient(_get("zoe").id)
+        assert found is not None and found.language == "fr"
 
 
 def test_an_invitation_to_an_address_without_an_account_speaks_the_inviters_language(
@@ -109,6 +160,32 @@ def test_an_english_invitation_keeps_its_wording_and_says_how_long_it_holds(
     body = _body(message)
     assert "Tester invites you to nextime. The button below makes your account." in body
     assert "The invitation holds for 7 days." in body
+
+
+def test_an_invitation_speaks_the_inviters_language_before_their_page(
+        client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:
+    """konten 1.2.0: the invitation reaches somebody without an account; whoever invites speaks for it (their own
+    language, their page, their browser), only then the operator who stands for the server."""
+    make_account("lead", role="operator")
+    _set("tester", language="de")
+    _set("lead", language="en")
+    with fresh_browser(client) as other:
+        assert other.post("/api/auth/login", json={"name": "lead", "password": PASSWORD}).status_code == 200
+        answer = other.post("/api/invites", json={"email": "new@example.com", "send": True, "language": "de"})
+    assert answer.status_code == 201, answer.text
+    assert sent[-1]["Subject"] == "Lead invites you to nextime"
+
+
+def test_an_invitation_by_somebody_without_a_language_speaks_their_page(
+        client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:
+    make_account("lead", role="operator")
+    _set("tester", language="en")
+    with fresh_browser(client) as other:
+        assert other.post("/api/auth/login", json={"name": "lead", "password": PASSWORD}).status_code == 200
+        answer = other.post("/api/invites", json={"email": "new@example.com", "send": True, "language": "fr"})
+    assert answer.status_code == 201, answer.text
+    assert "Lead" in str(sent[-1]["Subject"]) and "invites you" not in str(sent[-1]["Subject"])
+    assert sent[-1]["Content-Language"] == "fr"
 
 
 def test_names_stay_on_one_line(client: TestClient, operator: Account, sent: list[EmailMessage]) -> None:

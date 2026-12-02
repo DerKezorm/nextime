@@ -298,7 +298,9 @@ def sign_in(db: DbSession, request: Request, response: Response, account: Accoun
     """The session starts. ``tell``: a sign-in by its owner (password, provider, passkey), not right after a setup
     or an invitation; from a browser that never signed in as the account, a confirmed address hears of it ("A new
     sign-in", unless the person turned that off)."""
-    mailer.note_browser_language(account, request.headers.get("accept-language", ""))
+    # The browser's language at the account (konten 1.2.0, every way in passes here: password, provider, passkey,
+    # second factor, setup, invitation): a mail to an account without a language of its own speaks it.
+    profiles.note_browser_language(KontenStore(db), account.id, request.headers.get("accept-language", ""))
     known = browser_known(db, request, account.id)
     token = start_session(db, account, client_ip(request), request.headers.get("user-agent", ""),
                           provider_checked=provider_checked, remember=remember)
@@ -354,7 +356,7 @@ def setup(payload: SetupIn, request: Request, response: Response, db: DbSession)
     try:
         done = konten_setup.setup(
             store, code=payload.code, display_name=payload.display_name, username=username, email=payload.email,
-            password=payload.password, language=language,
+            password=payload.password, language=language, browser=request.headers.get("accept-language", ""),
         )
     except nexkonten.AccountError as exc:
         if exc.code == "setup_code_wrong":
