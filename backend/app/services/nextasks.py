@@ -725,8 +725,9 @@ def _rows(row: NextasksConnection, world: dict[str, Any]) -> tuple[list[dict[str
 
 def _symbols_as_lucide(access: Access, things: list[dict[str, Any]]) -> None:
     """The symbols of spaces and lists as lucide names (ui 1.6.0), whether nextasks still stores its short names or
-    lucide names already. Only ``phone`` means two things (its smartphone, lucide's receiver): for it ``/me`` says
-    whether nextasks speaks lucide names (``LUCIDE_FEATURE``); a nextasks that does not say so is one of before."""
+    lucide names already. Only ``phone`` and ``key`` mean two things (the smartphone or the receiver, the round or the
+    classic key): for them ``/me`` says whether nextasks speaks lucide names (``LUCIDE_FEATURE``); a nextasks that does
+    not say so is one of before."""
     lucide: bool | None = None
     # Each once: a space stands in both lists (renaming twice would make the old ``call`` the smartphone).
     for thing in {id(thing): thing for thing in things}.values():

@@ -723,7 +723,6 @@
     "reminderMinutes_other": "{{count}} Min vorher",
     "color": "Farbe",
     "icon": "Symbol",
-    "noIcon": "Ohne Symbol",
     "colors": {
       "slate": "Schiefer",
       "red": "Rot",

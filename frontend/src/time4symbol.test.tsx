@@ -96,7 +96,7 @@ describe('TIME-4 symbol', () => {
     await click(byText('Bearbeiten …'))
     const dialog = document.querySelector<HTMLElement>('[data-testid="calendar-dialog"]')!
     expect(dialog.querySelector('[data-symbol="briefcase"][role="radio"]')?.getAttribute('aria-checked')).toBe('true')
-    await click(dialog.querySelector('[data-testid="calendar-symbol-none"]'))
+    await click(dialog.querySelector('[data-testid="calendar-symbol"] [data-testid="symbol-none"]'))
     expect(dialog.querySelector('[data-testid="calendar-look"] svg')).toBeNull()
     await click(dialog.querySelector('[data-testid="calendar-save"]'))
     expect(calls.find((call) => call.method === 'PATCH' && call.path === '/api/calendars/2')?.body).toMatchObject({ icon: '' })

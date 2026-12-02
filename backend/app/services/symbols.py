@@ -1,5 +1,5 @@
 """The symbols a calendar can carry (TIME-4, "Kalender-Symbol wie nexnotes"), in the order the picker shows them: the
-catalogue of the kit (ui 1.6.0, ``frontend/src/vendor/nexui/symbolCatalogue.ts``), stored as lucide names
+catalogue of the kit (the 272 of ui 1.7.0, ``frontend/src/vendor/nexui/symbolCatalogue.ts``), stored as lucide names
 (``list-checks``, ``book-open``). A test compares the two lists. Empty is no symbol: the calendar shows its color dot.
 
 Before 0.6.0 nextime stored nexnotes' short names (``checklist``, ``book`` for the open book, ``book-closed``); 89 of
@@ -25,33 +25,34 @@ from sqlalchemy import Engine, case, column, func, inspect, select, table, text,
 logger = logging.getLogger(__name__)
 
 SYMBOLS: tuple[str, ...] = (
-    "list", "list-checks", "circle-check", "star", "heart", "bookmark", "flag", "bell", "inbox", "folder",
-    "archive", "tag", "pin", "lightbulb", "lock", "key-round", "search", "funnel", "target", "sparkles", "zap",
-    "infinity", "puzzle", "gem", "crown", "shield", "link", "paperclip", "trash-2", "recycle", "info",
-    "circle-help", "triangle-alert", "download", "upload", "send", "calendar-check", "house", "sofa", "bed-double",
-    "bath", "shower-head", "toilet", "washing-machine", "refrigerator", "lamp", "spray-can", "hammer", "wrench",
-    "paintbrush", "plug", "thermometer", "flame", "door-open", "package", "mail", "shirt", "scissors", "armchair",
-    "fan", "blinds", "heater", "air-vent", "warehouse", "shopping-cart", "shopping-basket", "shopping-bag", "store",
-    "receipt", "barcode", "truck", "chef-hat", "utensils", "coffee", "cooking-pot", "carrot", "fish", "wine",
-    "beer", "cup-soda", "glass-water", "popcorn", "microwave", "briefcase", "building-2", "file-text", "clipboard",
-    "pen", "notebook-pen", "printer", "chart-column", "chart-pie", "phone", "message-circle", "megaphone",
-    "signature", "id-card", "landmark", "calculator", "presentation", "kanban", "scale", "graduation-cap", "book",
-    "library-big", "backpack", "pencil-ruler", "brain", "languages", "flask-conical", "atom", "glasses",
-    "binoculars", "notebook", "book-open", "users", "user", "users-round", "baby", "smile", "contact", "hand",
-    "thumbs-up", "user-plus", "pill", "stethoscope", "hospital", "syringe", "heart-pulse", "bandage", "eye", "ear",
-    "activity", "dumbbell", "footprints", "bike", "volleyball", "trophy", "medal", "mountain", "tent", "goal",
-    "music", "headphones", "guitar", "mic", "gamepad-2", "dices", "film", "tv", "ticket", "camera", "image",
-    "palette", "drama", "newspaper", "clapperboard", "piano", "disc-3", "car", "plane", "train-front", "bus",
-    "ship", "sailboat", "fuel", "square-parking", "map", "map-pin", "compass", "luggage", "globe", "tree-palm",
-    "route", "tram-front", "car-taxi-front", "plug-zap", "signpost", "hotel", "leaf", "tree-pine", "flower", "sun",
-    "moon", "cloud", "cloud-rain", "snowflake", "wind", "umbrella", "droplet", "earth", "rainbow", "waves", "bug",
-    "sunrise", "sunset", "cloud-sun", "cloud-lightning", "tornado", "paw-print", "dog", "cat", "bird", "rabbit",
-    "turtle", "laptop", "monitor", "smartphone", "tablet", "watch", "keyboard", "mouse", "wifi", "server", "cpu",
-    "battery-full", "code", "terminal", "database", "settings", "speaker", "qr-code", "radio", "router",
-    "hard-drive", "git-branch", "banknote", "credit-card", "wallet", "euro", "trending-up", "percent",
-    "dollar-sign", "bitcoin", "trending-down", "calendar", "clock", "alarm-clock", "timer", "hourglass", "history",
-    "repeat", "cake", "party-popper", "gift", "circle", "square", "triangle", "hexagon", "plus", "hash", "at-sign",
-    "pentagon", "octagon", "arrow-right", "arrow-up", "refresh-cw", "x", "minus", "equal",
+    "list", "list-checks", "circle-check", "star", "heart", "bookmark", "flag", "bell", "inbox", "folder", "archive",
+    "archive-x", "tag", "pin", "lightbulb", "lock", "key-round", "key", "search", "funnel", "target", "sparkles", "zap",
+    "infinity", "puzzle", "gem", "crown", "shield", "link", "paperclip", "trash-2", "recycle", "info", "circle-help",
+    "triangle-alert", "download", "upload", "send", "calendar-check", "house", "sofa", "bed-double", "bath",
+    "shower-head", "toilet", "washing-machine", "refrigerator", "lamp", "spray-can", "hammer", "wrench", "paintbrush",
+    "plug", "thermometer", "flame", "door-open", "package", "mail", "shirt", "scissors", "armchair", "fan", "blinds",
+    "heater", "air-vent", "warehouse", "shopping-cart", "shopping-basket", "shopping-bag", "store", "receipt",
+    "barcode", "truck", "chef-hat", "utensils", "coffee", "cooking-pot", "carrot", "apple", "fish", "wine", "beer",
+    "cup-soda", "glass-water", "popcorn", "microwave", "briefcase", "layout-dashboard", "building-2", "file-text",
+    "clipboard", "pen", "notebook-pen", "notepad-text", "printer", "chart-column", "chart-pie", "phone",
+    "message-circle", "megaphone", "signature", "id-card", "landmark", "calculator", "presentation", "kanban", "scale",
+    "graduation-cap", "book", "library-big", "backpack", "pencil-ruler", "brain", "languages", "flask-conical",
+    "test-tube-diagonal", "atom", "glasses", "binoculars", "notebook", "book-open", "book-dashed", "users", "user",
+    "users-round", "baby", "smile", "contact", "hand", "thumbs-up", "user-plus", "pill", "stethoscope", "hospital",
+    "syringe", "heart-pulse", "bandage", "eye", "ear", "activity", "dumbbell", "footprints", "bike", "volleyball",
+    "trophy", "medal", "mountain", "tent", "goal", "music", "headphones", "guitar", "mic", "gamepad-2", "dices", "film",
+    "play", "tv", "ticket", "camera", "image", "palette", "drama", "newspaper", "clapperboard", "piano", "disc-3",
+    "car", "plane", "train-front", "bus", "ship", "sailboat", "fuel", "square-parking", "map", "map-pin", "compass",
+    "luggage", "globe", "tree-palm", "route", "tram-front", "car-taxi-front", "plug-zap", "signpost", "hotel", "leaf",
+    "tree-pine", "flower", "sun", "moon", "cloud", "cloud-rain", "snowflake", "wind", "umbrella", "droplet", "earth",
+    "rainbow", "waves", "bug", "sunrise", "sunset", "cloud-sun", "cloud-lightning", "tornado", "paw-print", "dog",
+    "cat", "bird", "rabbit", "turtle", "laptop", "monitor", "smartphone", "tablet", "watch", "keyboard", "mouse",
+    "wifi", "server", "cpu", "battery-full", "code", "code-xml", "terminal", "database", "database-backup", "settings",
+    "speaker", "qr-code", "scan", "radio", "router", "network", "hard-drive", "git-branch", "banknote", "credit-card",
+    "wallet", "euro", "trending-up", "percent", "dollar-sign", "bitcoin", "trending-down", "calendar", "clock",
+    "alarm-clock", "timer", "hourglass", "history", "repeat", "cake", "party-popper", "gift", "circle", "square",
+    "triangle", "hexagon", "plus", "hash", "at-sign", "pentagon", "octagon", "arrow-right", "arrow-up", "refresh-cw",
+    "x", "minus", "equal"
 )
 
 #: The short names of before 0.6.0 (nexnotes' of before its 1.5.0) that are not the lucide name, and the lucide name
@@ -147,14 +148,15 @@ NEXTASKS_OLD_NAMES: dict[str, str] = {
 }
 #: The other way, for the published app, which draws nextasks' marks with nextasks' short names.
 TO_NEXTASKS_OLD: dict[str, str] = {new: old for old, new in NEXTASKS_OLD_NAMES.items()}
-#: The one short name of nextasks that is also a lucide name of another drawing: its ``phone`` was the smartphone.
+#: nextasks' short names that are also lucide names of another drawing: its ``phone`` was the smartphone, its ``key``
+#: the round key (ui 1.7.0 has lucide's classic ``key`` too).
 NEXTASKS_TWOFOLD = frozenset(name for name in NEXTASKS_OLD_NAMES if name in KNOWN)
 
 
 def from_nextasks(name: str, *, lucide: bool = False) -> str:
     """A symbol of nextasks' space or list as a lucide name: a short name of before its move translated, a lucide name
-    as it came. ``phone`` is the smartphone unless nextasks says it speaks lucide names (``lucide``); anything unknown
-    is empty (the mark draws nextasks' fallback)."""
+    as it came. ``phone`` and ``key`` keep nextasks' old meaning unless it says it speaks lucide names (``lucide``);
+    anything unknown is empty (the mark draws nextasks' fallback)."""
     if not name:
         return ""
     if name in NEXTASKS_TWOFOLD:

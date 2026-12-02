@@ -41,22 +41,13 @@ export function CalendarColorField({ value, onChange }: { value: CalendarColor; 
 
 /**
  * The symbol of a calendar (TIME-4, "Kalender-Symbol wie nexnotes"): the kit's `SymbolPicker` with its search, in the
- * calendar's color, below the color. "Ohne Symbol" keeps the color square.
+ * calendar's color, below the color; "Ohne Symbol" (the kit's first choice, ui 1.7.0) keeps the color square.
  */
 export function SymbolChoice({ value, color, onChange }: { value: string; color: CalendarColor; onChange: (icon: string) => void }) {
   const { t } = useTranslation()
   return (
-    <div className="relative text-sm" data-testid="calendar-symbol">
-      <button
-        type="button"
-        className={'absolute top-0 right-0 text-xs ' + (value ? 'text-accent-400 hover:underline' : 'text-mist-500')}
-        disabled={!value}
-        onClick={() => onChange('')}
-        data-testid="calendar-symbol-none"
-      >
-        {t('calendars.noIcon')}
-      </button>
-      <SymbolPicker value={value} onChange={onChange} color={colorVar(color)} label={t('calendars.icon')} />
+    <div className="text-sm" data-testid="calendar-symbol">
+      <SymbolPicker value={value} onChange={onChange} color={colorVar(color)} label={t('calendars.icon')} none />
     </div>
   )
 }

@@ -29,8 +29,11 @@ def test_time4_symbol_the_page_and_the_server_know_the_same_symbols_as_nexnotes(
     assert len(SYMBOLS) == len(set(SYMBOLS)) >= 250
     sister = ROOT.parent / "nexnotes" / "backend" / "app" / "services" / "symbols.py"
     if sister.exists():
-        # The same list as nexnotes' folders (read where the sister app lies beside nextime).
-        assert all(f'"{name}"' in sister.read_text(encoding="utf-8") for name in SYMBOLS)
+        # Every symbol of nexnotes' folders is one of nextime's too (read where the sister app lies beside nextime; both
+        # take the kit's catalogue, nextime may already have a newer one).
+        listed = re.findall(r'"([a-z0-9-]+)"', sister.read_text(encoding="utf-8").split("SYMBOLS: tuple[str, ...] = (")[1]
+                            .split(")")[0])
+        assert listed and set(listed) <= set(SYMBOLS)
 
 
 def test_time4_symbol_made_changed_taken_away_and_an_unknown_one_refused(client: TestClient,

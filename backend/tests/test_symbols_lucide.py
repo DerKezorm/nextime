@@ -105,16 +105,19 @@ def test_symbols_the_server_knows_the_kit_s_catalogue_and_its_old_names() -> Non
     rows = re.findall(r"\{ name: '([a-z0-9-]+)', icon: \w+, group: '\w+', words: '[^']*'(?:, was: '([a-z0-9-]+)')? \}",
                       source)
     assert tuple(name for name, _was in rows) == symbols.SYMBOLS
-    assert len(symbols.SYMBOLS) == 260
+    assert len(symbols.SYMBOLS) == 272
     # The kit's ``symbolFromAppName(name, 'nexnotes')``: the same 89 short names that were not the lucide name.
     assert {was: name for name, was in rows if was} == symbols.OLD_NAMES
     assert len(symbols.OLD_NAMES) == 89
     assert {symbols.to_old(symbols.from_old(old)) for old in symbols.OLD_NAMES} == set(symbols.OLD_NAMES)
     # nextasks' short names: the kit's ``NEXTASKS_NAMES`` on top of nexnotes' (``book`` is its closed book).
-    own = dict(re.findall(r"^  ([a-z-]+): '([a-z0-9-]+)',$", source.split("NEXTASKS_NAMES")[1], re.MULTILINE))
+    table = re.search(r"export const NEXTASKS_NAMES[^{]*\{([^}]*)\}", source)
+    assert table
+    own = dict(re.findall(r"^  ([a-z-]+): '([a-z0-9-]+)',$", table.group(1), re.MULTILINE))
     assert own and all(symbols.from_nextasks(old) == new for old, new in own.items())
     assert len(symbols.NEXTASKS_OLD_NAMES) == 94
-    assert symbols.NEXTASKS_TWOFOLD == {"phone"}
+    # Twofold: nextasks' ``phone`` was the smartphone, its ``key`` the round key (ui 1.7.0 has the classic ``key`` too).
+    assert symbols.NEXTASKS_TWOFOLD == {"phone", "key"}
     assert {symbols.to_nextasks_old(new) for new in symbols.NEXTASKS_OLD_NAMES.values()} == set(
         symbols.NEXTASKS_OLD_NAMES)
 
