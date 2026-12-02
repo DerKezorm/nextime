@@ -1,4 +1,4 @@
-"""0.6.0, ui 1.6.0: a calendar's symbol is stored and spoken as a lucide name of the kit's catalogue. The stored short
+"""0.7.0, ui 1.6.0: a calendar's symbol is stored and spoken as a lucide name of the kit's catalogue. The stored short
 names of before move once (with a backup first), the published iPhone app keeps its short names through ``/api/app/1``
 until it says ``X-Nex-Symbols: lucide``, the browser and ``/api/v1`` speak lucide names only. nextasks' symbols arrive
 as lucide names whether nextasks still stores its short names or lucide names already."""
@@ -27,7 +27,7 @@ LUCIDE = {"X-Nex-Symbols": "lucide"}
 
 
 def _old_database(path: Path, icons: list[str]) -> Any:
-    """A database of 0.5 as far as the symbols go: calendars with their short names."""
+    """A database of 0.6 as far as the symbols go: calendars with their short names."""
     engine = create_engine(f"sqlite:///{path}")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE settings (key VARCHAR(64) PRIMARY KEY, value JSON)"))
@@ -81,7 +81,7 @@ def test_symbols_the_start_renames_after_a_backup_and_marks(client: TestClient, 
 
     familie = make_calendar(client, "Familie", icon="star")
     with SessionLocal() as db:
-        # As a database of 0.5 has it: the short name, and no mark.
+        # As a database of 0.6 has it: the short name, and no mark.
         row = db.get(Calendar, familie)
         assert row is not None
         row.icon = "family"

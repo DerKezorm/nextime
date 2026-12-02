@@ -2,7 +2,7 @@
 catalogue of the kit (the 272 of ui 1.7.0, ``frontend/src/vendor/nexui/symbolCatalogue.ts``), stored as lucide names
 (``list-checks``, ``book-open``). A test compares the two lists. Empty is no symbol: the calendar shows its color dot.
 
-Before 0.6.0 nextime stored nexnotes' short names (``checklist``, ``book`` for the open book, ``book-closed``); 89 of
+Before 0.7.0 nextime stored nexnotes' short names (``checklist``, ``book`` for the open book, ``book-closed``); 89 of
 them differ from the lucide name, two (``book``, ``phone``) are lucide names that draw something else. ``migrate`` moves
 the stored names once. The published iPhone app still speaks the short names: ``/api/app/1`` translates both ways for an
 app that does not say ``X-Nex-Symbols: lucide`` (``speaks_old``, set by ``SymbolNamesMiddleware``).
@@ -55,7 +55,7 @@ SYMBOLS: tuple[str, ...] = (
     "x", "minus", "equal"
 )
 
-#: The short names of before 0.6.0 (nexnotes' of before its 1.5.0) that are not the lucide name, and the lucide name
+#: The short names of before 0.7.0 (nexnotes' of before its 1.5.0) that are not the lucide name, and the lucide name
 #: each became (the kit's ``symbolFromAppName(name, 'nexnotes')``); every other short name is its lucide name.
 OLD_NAMES: dict[str, str] = {
     "aircon": "air-vent", "alarm": "alarm-clock", "arrowright": "arrow-right", "arrowup": "arrow-up", "at":
@@ -95,12 +95,12 @@ speaks_old: ContextVar[bool] = ContextVar("speaks_old", default=False)
 
 
 def from_old(name: str) -> str:
-    """The lucide name of a short name of before 0.6.0 (one that was never different stays as it is)."""
+    """The lucide name of a short name of before 0.7.0 (one that was never different stays as it is)."""
     return OLD_NAMES.get(name, name)
 
 
 def to_old(name: str) -> str:
-    """The short name of before 0.6.0 for a lucide name, for the app that still speaks them."""
+    """The short name of before 0.7.0 for a lucide name, for the app that still speaks them."""
     return TO_OLD.get(name, name)
 
 
@@ -171,7 +171,7 @@ def to_nextasks_old(name: str) -> str:
 
 
 def migrate(engine: Engine, backup: Callable[[], Any] | None = None) -> int:
-    """0.6.0: the stored symbols become lucide names, once (``MIGRATED``). A database with a name to rename is backed
+    """0.7.0: the stored symbols become lucide names, once (``MIGRATED``). A database with a name to rename is backed
     up first (``backup``, the update kind of the backups); a new one is only marked. Answers how many rows changed.
     A restored backup of an older version has no mark and is moved at the start that swaps it in."""
     inspector = inspect(engine)

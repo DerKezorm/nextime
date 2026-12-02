@@ -319,7 +319,7 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 class SymbolNamesMiddleware:
-    """0.6.0: the published iPhone app speaks the symbols' short names of before 0.6.0 (``services/symbols.py``). For a
+    """0.7.0: the published iPhone app speaks the symbols' short names of before 0.7.0 (``services/symbols.py``). For a
     call to ``/api/app/1`` without ``X-Nex-Symbols: lucide`` the names it sends are translated where the bodies are read
     (``symbols.from_app``, by ``speaks_old``) and every ``icon`` of a JSON answer is translated back here: a calendar's
     to nextime's short names, a space's or list's of nextasks (``/tasks``, ``/nextasks…``) to nextasks' short names.

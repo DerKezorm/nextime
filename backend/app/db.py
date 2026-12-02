@@ -100,7 +100,7 @@ def init_db() -> None:
     from .services import konten_wanderung
 
     konten_wanderung.run(engine, added=added, older_without_mcp=older_without_mcp)
-    # 0.6.0, ui 1.6.0: the stored symbols of calendars become lucide names, once, with a backup before.
+    # 0.7.0, ui 1.6.0: the stored symbols of calendars become lucide names, once, with a backup before.
     from .services import symbols
 
     symbols.migrate(engine, backup=_backup_before_symbols)

@@ -1,4 +1,19 @@
 {
+  "0.7.0": {
+    "lead": "You now pick a calendar's symbol and colour as in every nex app.",
+    "sections": [
+      {
+        "title": "Symbol and colour as everywhere",
+        "where": "Calendar › Edit …",
+        "body": "A calendar's colour and symbol come from the kit every nex app shares: the eleven colours in the shades of the look you chose, below them “Own colour” with the own colours you used last ready to tap again, and the same 272 symbols in their groups with the same search, in German and English. “No symbol” is the first choice. Your symbols stay; nextime renames them once at the first start and makes a backup before."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "nextime shows the symbols of areas and lists from nextasks the same, whether your nextasks still stores the old names or the new ones already.",
+      "The iPhone and iPad app knows the new symbol names; older versions of the app keep working as before."
+    ]
+  },
   "0.6.0": {
     "lead": "The iPhone and iPad app can now do nearly everything you set up in the browser, and links to events open in the app.",
     "sections": [
@@ -29,8 +44,7 @@
       "The app keeps the alarm clock and “Leave at” off per event on all your devices.",
       "Sharing has the same words everywhere: the area of the settings is “Sharing” instead of “Shares”, the lists “What you share” and “Shared with me”, the guest link “Link for guests”.",
       "The search and the symbol picker have an X that empties what you typed; Escape empties it too, and you can type on at once.",
-      "Mails from nextime come in your account's language. With your profile on “As the browser”, nextime takes the language of your browser at the last sign-in; an invitation comes in the language of whoever invites.",
-      "You now pick a calendar's symbol and colour as in every nex app: the same 272 symbols with the same search, and own colours you used last stay ready to tap again."
+      "Mails from nextime come in your account's language. With your profile on “As the browser”, nextime takes the language of your browser at the last sign-in; an invitation comes in the language of whoever invites."
     ]
   },
   "0.5.1": {

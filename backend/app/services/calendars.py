@@ -94,7 +94,7 @@ def clean_color(color: str) -> str:
 
 def clean_icon(name: str | None) -> str:
     """A symbol of the kit's catalogue (a lucide name), or "" for none; anything else is refused (a short name of
-    before 0.6.0 too: only the published iPhone app may send those, translated on the way in)."""
+    before 0.7.0 too: only the published iPhone app may send those, translated on the way in)."""
     from .symbols import KNOWN
 
     if not name:

@@ -1,4 +1,19 @@
 {
+  "0.7.0": {
+    "lead": "Symbol und Farbe eines Kalenders wählst du jetzt wie in allen nex-Apps.",
+    "sections": [
+      {
+        "title": "Symbol und Farbe wie überall",
+        "where": "Kalender › Bearbeiten …",
+        "body": "Farbe und Symbol eines Kalenders kommen aus dem gemeinsamen Baukasten aller nex-Apps: die elf Farben in den Tönen der gewählten Darstellung, darunter „Eigene Farbe“ mit den zuletzt benutzten eigenen Farben zum erneuten Antippen, und dieselben 272 Symbole in ihren Gruppen mit derselben Suche, auf Deutsch und Englisch. „Ohne Symbol“ ist die erste Wahl. Deine bisherigen Symbole bleiben; nextime benennt sie beim ersten Start einmal um und macht vorher eine Sicherung."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Die Symbole von Bereichen und Listen aus nextasks zeigt nextime gleich, ob dein nextasks noch die alten Namen speichert oder schon die neuen.",
+      "Die iPhone- und iPad-App kennt die neuen Symbolnamen; ältere Fassungen der App arbeiten weiter wie bisher."
+    ]
+  },
   "0.6.0": {
     "lead": "Die iPhone- und iPad-App kann jetzt fast alles, was du im Browser einstellst, und Links auf Termine gehen in der App auf.",
     "sections": [
@@ -29,8 +44,7 @@
       "Die App merkt sich Wecker und „Los um“ aus je Termin auf allen deinen Geräten.",
       "Teilen heißt überall gleich: Der Bereich der Einstellungen heißt „Teilen“ statt „Freigaben“, die Listen „Was du teilst“ und „Mit mir geteilt“, der Gast-Link „Link für Gäste“.",
       "Die Suche und die Symbolwahl haben ein X, das die Eingabe leert; Escape leert sie auch, und du kannst gleich weitertippen.",
-      "Mails von nextime kommen in der Sprache deines Kontos. Steht dein Profil auf „Wie der Browser“, nimmt nextime die Sprache deines Browsers bei der letzten Anmeldung; eine Einladung kommt in der Sprache dessen, der einlädt.",
-      "Symbol und Farbe eines Kalenders wählst du jetzt wie in allen nex-Apps: dieselben 272 Symbole mit derselben Suche, und eigene Farben, die du zuletzt benutzt hast, stehen zum erneuten Antippen bereit."
+      "Mails von nextime kommen in der Sprache deines Kontos. Steht dein Profil auf „Wie der Browser“, nimmt nextime die Sprache deines Browsers bei der letzten Anmeldung; eine Einladung kommt in der Sprache dessen, der einlädt."
     ]
   },
   "0.5.1": {

@@ -214,8 +214,8 @@ def calendar_list(caller: Reader) -> dict[str, Any]:
     `shared`, `subscriptions`; subscriptions and holidays share `subscriptions`), `source_name` (`iCloud`, `Google`,
     the name of a CalDAV account or subscription; "" for own and shared calendars) and `hidden` (the member hid it in
     nextime; a key for all calendars lists them too, and reads their events only when a question names them by
-    `calendars`). `icon` is a lucide name of the symbol catalogue every nex app shares (since 0.6.0: `house`,
-    `book-open`, `list-checks`), or empty for none; until 0.6.0 nextime stored short names of its own (`checklist`,
+    `calendars`). `icon` is a lucide name of the symbol catalogue every nex app shares (since 0.7.0: `house`,
+    `book-open`, `list-checks`), or empty for none; until 0.7.0 nextime stored short names of its own (`checklist`,
     `book` for the open book), renamed once in the stored data."""
     with SessionLocal() as db:
         return {"calendars": apiv1.calendar_list(db, caller)}

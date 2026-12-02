@@ -235,7 +235,7 @@ app = FastAPI(
     openapi_url="/api/openapi.json" if get_settings().api_docs else None,
     redoc_url=None,
 )
-# Innermost: the symbols' short names of the published iPhone app (0.6.0) are translated next to the routes.
+# Innermost: the symbols' short names of the published iPhone app (0.7.0) are translated next to the routes.
 app.add_middleware(SymbolNamesMiddleware)
 # Added last, runs first: the request id and headers wrap everything, the guard sits inside it.
 app.add_middleware(GuardMiddleware)
