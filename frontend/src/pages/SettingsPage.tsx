@@ -13,6 +13,7 @@ import { Avatar } from '../components/Avatar'
 import { useOffline } from '../features/offline/connection'
 import { useTitle } from '../lib/title'
 import { useAuth } from '../state/auth'
+import { useShareTexts } from '../vendor/nexteilen'
 import {
   areaText,
   languageOf,
@@ -44,10 +45,12 @@ export function SettingsPage() {
   const area = 'area' in where ? findArea(where.area) : undefined
   const things = t('settings.things')
   const thingsDative = t('settings.thingsDative')
+  // The area of sharing is named with the module's word (teilen 0.1.3, decision 10).
+  const sharing = useShareTexts(i18n.language).terms.sharing
   const words = (info: AreaInfo) =>
     info.own
       ? {
-          title: t(`settings.areas.${info.key}.title`),
+          title: info.key === 'shares' ? sharing : t(`settings.areas.${info.key}.title`),
           text: t(`settings.areas.${info.key}.text`),
         }
       : (areaText(NEXUI_TEXTS[languageOf(i18n.language)], info.slug, {

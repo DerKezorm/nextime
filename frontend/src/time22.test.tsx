@@ -250,6 +250,25 @@ describe('TIME-22 search', () => {
     expect(one('search-page')).toBeNull()
   })
 
+  it('ui 1.5.0 the field is the kit\'s SearchField: its X empties it, the focus stays and the page with it', async () => {
+    await open((params) => found([hit(71, `Treffer ${params.get('q')}`, '2026-12-01T09:00:00Z')]), '/search')
+    expect(one('search-page')!.querySelector('[data-part="search-clear"]')).toBeNull()
+    await ask('zahn')
+    expect(text('search-hit-title')).toBe('Treffer zahn')
+    const field = one('search-field') as HTMLInputElement
+    expect(field.closest('[data-part="search-field"]')).not.toBeNull()
+    const clear = one('search-page')!.querySelector<HTMLButtonElement>('[data-part="search-clear"]')!
+    // The kit speaks the page's language (`<html lang>`, which nextime's language switch sets).
+    expect(clear.getAttribute('aria-label')).toBe(document.documentElement.lang === 'de' ? 'Suche leeren' : 'Clear search')
+    await click(clear)
+    await settle()
+    expect((one('search-field') as HTMLInputElement).value).toBe('')
+    expect(document.activeElement).toBe(one('search-field'))
+    expect(one('search-page')).not.toBeNull()
+    expect(one('search-hint')).not.toBeNull()
+    expect(one('search-page')!.querySelector('[data-part="search-clear"]')).toBeNull()
+  })
+
   it('TIME-22 AC-2 a series whose next occurrence is today says "nächster Termin am", not "heute"', async () => {
     await open(() => found([hit(91, 'Training', '2026-11-26T17:00:00Z', { recurring: true, occurrence: '20261126T170000Z' })]), '/search')
     await ask('training')

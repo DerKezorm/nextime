@@ -402,7 +402,8 @@
   }
 }
 
-/* A finger's size on a phone and a tablet: every button, link and field is at least 44 px to tap. */
+/* A finger's size on a phone and a tablet: every button, link and field is at least 44 px to tap. The kit's search
+ * field (ui 1.5.0) grows as a whole, so its field and its X fit inside its border. */
 @media (max-width: 767px), (pointer: coarse) {
   :where(
       button,
@@ -415,7 +416,8 @@
       [role='tab'],
       [role='radio'],
       [role='option'],
-      summary
+      summary,
+      [data-part='search-field']
     ) {
     min-height: 44px;
   }

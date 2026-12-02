@@ -29,9 +29,9 @@ describe('TIME-2 My account', () => {
     expect(nav.querySelector('#settings-group-account')!.textContent).toBe('Mein Konto')
     const areas = [...nav.querySelectorAll('ul a')].map((entry) => entry.textContent)
     // In the order of the plan "Einstellungen": nextime's own areas after Appearance, then Notifications, Connections.
-    expect(areas).toEqual(['Profil', 'Sicherheit', 'Darstellung', 'Kalender und Konten', 'Freigaben', 'Auf iPhone und Co', 'Mitnehmen und umziehen', 'Benachrichtigungen', 'Verbindungen'])
+    expect(areas).toEqual(['Profil', 'Sicherheit', 'Darstellung', 'Kalender und Konten', 'Teilen', 'Auf iPhone und Co', 'Mitnehmen und umziehen', 'Benachrichtigungen', 'Verbindungen'])
     await click(box.querySelector('[data-testid="settings-nav-shares"]'))
-    expect(box.querySelector('h1')!.textContent).toBe('Freigaben')
+    expect(box.querySelector('h1')!.textContent).toBe('Teilen')
     // Since TIME-19 the area shows the shares (here none yet), no longer "comes later".
     expect(box.querySelector('[data-testid="shares-area"]')).not.toBeNull()
     expect(box.querySelector('[data-testid="later"]')).toBeNull()
@@ -58,7 +58,7 @@ describe('TIME-2 My account', () => {
     await render(<AuthProvider><App /></AuthProvider>, '/settings')
     const entries = [...box.querySelectorAll<HTMLAnchorElement>('[data-testid="settings-nav"] ul a')]
     expect(entries).toHaveLength(9)
-    expect(entries.map((entry) => entry.title)).toEqual(['Profile', 'Security', 'Appearance', 'Calendars and accounts', 'Shares', 'On iPhone and co', 'Take along and move', 'Notifications', 'Connections'])
+    expect(entries.map((entry) => entry.title)).toEqual(['Profile', 'Security', 'Appearance', 'Calendars and accounts', 'Sharing', 'On iPhone and co', 'Take along and move', 'Notifications', 'Connections'])
     expect(entries.map((entry) => entry.textContent)).toEqual(entries.map((entry) => entry.title))
     expect(entries.every((entry) => entry.getAttribute('href')?.startsWith('/settings/'))).toBe(true)
     expect(box.querySelector('[data-testid="settings-nav-about"]')!.textContent).toBe('About nextime')

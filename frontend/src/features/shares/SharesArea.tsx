@@ -1,10 +1,10 @@
 /**
- * Settings › My account › Shares (TIME-19 AC-6, T19-Freigaben): everything the member shares and everything shared
- * with it, in one place. "What you share": per calendar the person with right and since when, or the guest link with
- * since and until, each with "Zurücknehmen" (asked first). "Shared with you": per calendar its owner and the right, with
+ * Settings › My account › Sharing (TIME-19 AC-6, T19-Freigaben): everything the member shares and everything shared
+ * with it, in one place. "What you share": per calendar the person with right and since when, or the link for guests
+ * with since and until, each with "Zurücknehmen" (asked first). "Shared with me": per calendar its owner and the right, with
  * "Verlassen" (asked first), never the other people it is shared with (AC-16); a calendar that went shows a notice with
  * "Ausblenden" (AC-14). Without anything, a sentence says where sharing starts (EC-6). Cards and rows as nexnotes'
- * settings.
+ * settings. The titles of the lists and "Verlassen" are the words of the module teilen (`terms`, 0.1.3).
  */
 import { Share2, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 import { day } from '../../lib/format'
 import { problemText } from '../../lib/errors'
+import { useShareTexts } from '../../vendor/nexteilen'
 import { Button, Card, ConfirmDialog, Notice } from '../../vendor/nexui'
 import { announce } from '../calendars/store'
 import { Swatch } from '../calendars/Swatch'
@@ -21,6 +22,8 @@ type Asking = { kind: 'person'; row: Extract<MineRow, { kind: 'person' }> } | { 
 
 export function SharesArea() {
   const { t, i18n } = useTranslation()
+  // The lists and "Verlassen" in the words of the module teilen (0.1.3, decision 10).
+  const terms = useShareTexts(i18n.language).terms
   const [overview, setOverview] = useState<SharesOverview | null>(null)
   const [problem, setProblem] = useState('')
   const [asking, setAsking] = useState<Asking | null>(null)
@@ -81,8 +84,8 @@ export function SharesArea() {
           {t('shares.area.empty')}
         </p>
       )}
-      <Card id="shares-mine" icon={Share2} title={t('shares.area.mine')}>
-        {overview.mine.length === 0 && <p className="text-sm text-mist-500">{t('shares.area.mineNone')}</p>}
+      <Card id="shares-mine" icon={Share2} title={terms.sharedByMe}>
+        {overview.mine.length === 0 && <p className="text-sm text-mist-500">{terms.sharedByMeNone}</p>}
         <ul className="flex flex-col" data-testid="shares-mine">
           {overview.mine.map((row) => (
             <li key={row.kind === 'person' ? `p-${row.calendar.id}-${row.person.id}` : `l-${row.calendar.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-800 py-2.5 last:border-0" data-testid="shares-mine-row">
@@ -107,8 +110,8 @@ export function SharesArea() {
           ))}
         </ul>
       </Card>
-      <Card id="shares-with-me" icon={Users} title={t('shares.area.withMe')}>
-        {overview.with_me.length === 0 && overview.notices.length === 0 && <p className="text-sm text-mist-500">{t('shares.area.withMeNone')}</p>}
+      <Card id="shares-with-me" icon={Users} title={terms.sharedWithMe}>
+        {overview.with_me.length === 0 && overview.notices.length === 0 && <p className="text-sm text-mist-500">{terms.sharedWithMeNone}</p>}
         <ul className="flex flex-col" data-testid="shares-with-me">
           {overview.with_me.map((row) => (
             <li key={row.calendar.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-800 py-2.5 last:border-0" data-testid="shares-with-me-row">
@@ -120,7 +123,7 @@ export function SharesArea() {
                 {t('shares.area.from', { name: row.owner, right: t(`shares.right.${rightWord(row.right, row.calendar.kind)}`) })}
               </span>
               <Button kind="danger" size="sm" icon="LogOut" onClick={() => setAsking({ kind: 'leave', row })} testId="shares-leave">
-                {t('shares.area.leave')}
+                {terms.leave}
               </Button>
             </li>
           ))}
@@ -151,7 +154,7 @@ export function SharesArea() {
                 ? t('shares.area.askLinkText', { calendar: asking.row.calendar.name })
                 : t('shares.area.askLeaveText', { name: asking.row.owner })
           }
-          confirm={asking.kind === 'leave' ? { label: t('shares.area.leave'), kind: 'danger', icon: 'LogOut' } : { label: t('shares.area.takeBack'), kind: 'danger', icon: 'Undo2' }}
+          confirm={asking.kind === 'leave' ? { label: terms.leave, kind: 'danger', icon: 'LogOut' } : { label: t('shares.area.takeBack'), kind: 'danger', icon: 'Undo2' }}
           cancel={t('common.cancel')}
           closeLabel={t('common.close')}
           busy={busy}

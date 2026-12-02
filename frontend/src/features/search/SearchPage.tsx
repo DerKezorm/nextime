@@ -13,6 +13,7 @@
  * - A hit opens its event and the view jumps to its day (AC-3).
  * - 100 hits at a time, the next ones when the end of the list comes into view (EC-11).
  * - Keys: arrow down from the field into the list, Enter opens the first hit, Escape empties the field and then leaves.
+ *   The field is the kit's `SearchField` (ui 1.5.0): its X and Escape empty it and keep the focus.
  * - Without a connection in the installed app it looks in the four weeks kept and says so (TIME-28 EC-11).
  */
 import { Search, SearchX } from 'lucide-react'
@@ -32,6 +33,7 @@ import { searchApi, type Found, type Hit } from './api'
 import { noteFailure, useOffline } from '../offline/connection'
 import { keptSearch } from '../offline/kept'
 import { useKept } from '../offline/snapshot'
+import { SearchField } from '../../vendor/nexui'
 
 export const SEARCH_PATH = '/search'
 /** Waiting after a keystroke before asking, so fast typing asks once. */
@@ -258,10 +260,10 @@ export function SearchPage() {
         event.preventDefault()
         show(first)
       }
-    } else if (event.key === 'Escape') {
+    } else if (event.key === 'Escape' && !q) {
+      // With words the field's own Escape empties it (ui SearchField); an empty field leaves the search.
       event.preventDefault()
-      if (q) change({ q: '' })
-      else leave()
+      leave()
     }
   }
 
@@ -319,23 +321,21 @@ export function SearchPage() {
   return (
     <div className="flex min-h-full flex-col gap-3.5 px-4 py-5 md:px-8 md:py-6" data-testid="search-page">
       <div className="flex max-w-[880px] items-center gap-2.5">
-        <label className="flex h-11 flex-1 items-center gap-2.5 rounded-xl border border-edge bg-ink-850 px-3.5 focus-within:border-accent-500 focus-within:shadow-[0_0_0_3px_var(--color-focus-ring)] md:h-12">
-          <Search className="h-[18px] w-[18px] shrink-0 text-mist-500" strokeWidth={2} aria-hidden />
-          <input
-            ref={field}
-            type="search"
+        <div className="min-w-0 flex-1">
+          <SearchField
+            inputRef={field}
             autoFocus
             value={q}
             maxLength={500}
-            onChange={(event) => change({ q: event.target.value, all: false })}
+            // Typing searches the collection again; emptying (X, Escape) keeps "In allen Kalendern suchen" as before.
+            onValue={(value) => change(value ? { q: value, all: false } : { q: '' })}
             onKeyDown={onFieldKey}
+            label={t('search.field')}
             placeholder={t('search.placeholder')}
-            aria-label={t('search.field')}
             enterKeyHint="search"
-            className="min-w-0 flex-1 bg-transparent text-base text-mist-100 outline-none placeholder:text-mist-600 md:text-[17px] [&::-webkit-search-cancel-button]:hidden"
-            data-testid="search-field"
+            testId="search-field"
           />
-        </label>
+        </div>
         <button type="button" className="h-11 px-1 text-base text-accent-400 lg:hidden" onClick={leave} data-testid="search-done">
           {t('common.done')}
         </button>

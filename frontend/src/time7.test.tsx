@@ -271,6 +271,7 @@ function areaServer(first: ReminderSettings, subscribed = true) {
         state = { ...state, apps: (state.apps ?? []).map((each) => (each.id === id ? { ...each, reminders: (body as { reminders: boolean }).reminders } : each)) }
         return ok(state)
       }
+      if (path === '/api/reminders/share-mail' && method === 'PUT') return ok((state = { ...state, share_mail: (body as { on: boolean }).on }))
       if (path === '/api/notify/webpush/reminders') return ok((state = { ...state, this_browser: { ...state.this_browser, reminders: (body as { on: boolean }).on } }))
       if (path === '/api/reminders') return ok(state)
       if (path === '/api/notify/webpush' && method === 'GET') return ok({ key: 'BAAA', subscribed, reminders: true })
@@ -397,6 +398,37 @@ describe('TIME-7 the area "Erinnerungen"', () => {
     expect(field('reminders-no-device').textContent).toBe('So kommt nichts an: Noch kein Gerät erinnert.')
   })
 
+  it('teilen 0.1.3 the mail of a share: on from the server, switched off through its own route, in the words of the module', async () => {
+    pushBrowser('granted')
+    areaServer(area({ share_mail: true, share_mail_blocked: '' }))
+    await open('/settings/notifications')
+    const card = document.querySelector<HTMLElement>('[data-card="sharing"]')!
+    expect(card.textContent).toContain('Teilen')
+    expect(card.textContent).toContain('Wenn jemand etwas mit dir teilt')
+    expect(card.textContent).toContain('Eine Mail mit dem Namen, deinem Recht und einem Knopf dorthin.')
+    expect(field<HTMLInputElement>('share-mail').checked).toBe(true)
+    await click(field('share-mail'))
+    expect(calls.filter((call) => call.path === '/api/reminders/share-mail').map((call) => [call.method, call.body])).toEqual([['PUT', { on: false }]])
+    expect(field<HTMLInputElement>('share-mail').checked).toBe(false)
+    // "Nicht doppelt" is a switch of its own and was not sent along.
+    expect(calls.some((call) => call.method === 'PUT' && call.path === '/api/reminders')).toBe(false)
+  })
+
+  it('teilen 0.1.3 without a mail server or a confirmed address the switch says why no mail goes out; an old server counts as on', async () => {
+    pushBrowser('granted')
+    areaServer(area({ share_mail_blocked: 'server' }))
+    await open('/settings/notifications')
+    expect(field<HTMLInputElement>('share-mail').checked).toBe(true)
+    expect(document.querySelector('[data-card="sharing"]')!.textContent).toContain('noch kein Mailserver eingetragen')
+    stop()
+    start()
+    pushBrowser('granted')
+    areaServer(area({ share_mail: false, share_mail_blocked: 'address' }))
+    await open('/settings/notifications')
+    expect(field<HTMLInputElement>('share-mail').checked).toBe(false)
+    expect(document.querySelector('[data-card="sharing"]')!.textContent).toContain('noch keine bestätigte Mailadresse')
+  })
+
   it('TIME-7 EC-16 the area in English', async () => {
     await i18n.changeLanguage('en')
     pushBrowser('granted')
@@ -405,6 +437,8 @@ describe('TIME-7 the area "Erinnerungen"', () => {
     expect(toggle('Remind me on this device')).not.toBeNull()
     expect(toggle('Not twice when Apple Calendar reminds already')).not.toBeNull()
     expect([...field<HTMLSelectElement>('reminder-default-2').options][0].textContent).toBe('as in iCloud')
+    expect(document.querySelector('[data-card="sharing"]')!.textContent).toContain('Sharing')
+    expect(toggle('When somebody shares something with you').checked).toBe(true)
   })
 })
 

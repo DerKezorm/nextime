@@ -9,6 +9,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useShareTexts } from '../../vendor/nexteilen'
 import { Button, Card, CheckboxRow, Field } from '../../vendor/nexui'
 import { Outcome } from './Outcome'
 import type { Server } from './ServerCards'
@@ -111,13 +112,15 @@ export function LimitsCard({ server }: { server: Server }) {
  * nextime". "Verbindungen ins eigene Netz" has one place since verbinden 0.1.8, the card "Andere nex-Apps" of the
  * module (the same setting, `connections_local_network`, which `PUT /api/settings` still takes, E55). */
 export function FeaturesCard({ server }: { server: Server }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // The operator's switch of links for guests in the words of the module teilen (0.1.3, decision 10).
+  const shareTerms = useShareTexts(i18n.language).terms
   const s = server.settings
   if (!s) return null
   return (
     <Card id="features" icon="SlidersHorizontal" title={t('server.features')} subtitle={t('server.featuresHint')}>
       <div className="flex flex-col gap-3" data-testid="switches">
-        <CheckboxRow label={t('server.shareLinks')} hint={t('server.shareLinksHint')} checked={s.share_links} onChange={(share_links) => void server.save({ share_links })} testId="feature-share-links" />
+        <CheckboxRow label={shareTerms.guestLinksAllowed} hint={shareTerms.guestLinksAllowedHint} checked={s.share_links} onChange={(share_links) => void server.save({ share_links })} testId="feature-share-links" />
         <CheckboxRow
           label={`${t('server.google')} ${s.google_configured ? t('server.googleSet') : t('server.googleNotSet')}`}
           hint={t('server.googleHint')}

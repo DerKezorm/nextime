@@ -176,7 +176,7 @@ describe('TIME-1 the group "Server" of the settings', () => {
     const switches = [...box.querySelectorAll<HTMLInputElement>('[data-testid="switches"] input[type="checkbox"]')]
     // "Verbindungen ins eigene Netz" (TIME-25) has one place since verbinden 0.1.8: the card "Andere nex-Apps" of the
     // module, not among these switches any more.
-    expect(switches.map(label)).toEqual(['Teilen per Link', 'Google-Anbindung (nicht eingerichtet)', 'Adressvorschläge'])
+    expect(switches.map(label)).toEqual(['Links für Gäste', 'Google-Anbindung (nicht eingerichtet)', 'Adressvorschläge'])
     expect(switches.map((item) => item.checked)).toEqual([true, false, true])
     expect(switches[1].disabled).toBe(true)
     await click(switches[2])

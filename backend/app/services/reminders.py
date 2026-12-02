@@ -98,6 +98,9 @@ TEXT_CHARS = 300
 LOG_KEEP = timedelta(days=2)
 APPLE = ("iphone", "ipad", "mac")
 NOT_DOUBLE = "reminders_not_double"
+#: The mail "X shared Y with you" (shared module teilen 0.1.3, decision 8): on until the person switches it off; only
+#: the explicit choice is stored.
+SHARE_MAIL = "share_mail"
 
 
 def _now() -> datetime:
@@ -457,6 +460,36 @@ def set_not_double(db: Session, account: Account, on: bool) -> None:
     row.preferences = preferences
     account.preferences = preferences
     db.commit()
+
+
+# --- The mail of a share (teilen 0.1.3) ----------------------------------------------------------------------------
+
+
+def share_mail(account: Account) -> bool:
+    """Whether the account gets the mail when somebody shares a calendar with it: yes unless it switched it off."""
+    stored = account.preferences if isinstance(account.preferences, dict) else {}
+    return stored.get(SHARE_MAIL) is not False
+
+
+def set_share_mail(db: Session, account: Account, on: bool) -> None:
+    row = db.get(Account, account.id) or account
+    preferences = dict(row.preferences) if isinstance(row.preferences, dict) else {}
+    preferences[SHARE_MAIL] = bool(on)
+    row.preferences = preferences
+    account.preferences = preferences
+    db.commit()
+
+
+def share_mail_blocked(db: Session, account: Account) -> str:
+    """What keeps the mail of a share from going out even when on: ``server`` (no mail server), ``address`` (no
+    confirmed address of the account), else empty."""
+    from . import mailer
+
+    if not mailer.configured(db):
+        return "server"
+    if not account.email or not account.email_confirmed:
+        return "address"
+    return ""
 
 
 def kind_of(platform: str) -> str:
@@ -1065,6 +1098,9 @@ def overview(db: Session, account: Account, session_id: int | None, https: bool)
                                   .order_by(AppDevice.id))]
     result = {
         "not_double": not_double(account),
+        # The mail "X shared Y with you" (teilen 0.1.3) and what keeps it from going out.
+        "share_mail": share_mail(account),
+        "share_mail_blocked": share_mail_blocked(db, account),
         # The devices with the app (contract 0.9, ``reminder_switches``): "Erinnern" and "Mitteilungen" per device.
         "apps": apps,
         "relay_ok": apppush.relay_ok(),

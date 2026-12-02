@@ -29,6 +29,9 @@ export type ReminderCalendar = {
 
 export type ReminderSettings = {
   not_double: boolean
+  /** The mail "X shared Y with you" (teilen 0.1.3): on until switched off; what keeps it from going out. */
+  share_mail?: boolean
+  share_mail_blocked?: '' | 'server' | 'address'
   apple: string[]
   this_browser: { subscribed: boolean; reminders: boolean; quiet: boolean }
   browsers: ReminderBrowser[]
@@ -41,6 +44,8 @@ export type ReminderSettings = {
 export const remindersApi = {
   get: () => api<ReminderSettings>('/api/reminders'),
   notDouble: (on: boolean) => api<ReminderSettings>('/api/reminders', { method: 'PUT', body: { not_double: on } }),
+  /** "Wenn jemand etwas mit dir teilt": the mail of a share (teilen 0.1.3). */
+  shareMail: (on: boolean) => api<ReminderSettings>('/api/reminders/share-mail', { method: 'PUT', body: { on } }),
   setDefault: (calendarId: number, choice: string) =>
     api<ReminderSettings>(`/api/reminders/calendars/${calendarId}`, { method: 'PUT', body: { choice } }),
   /** "Auf diesem Gerät erinnern" of a device with the app, the same switch as in the app. */

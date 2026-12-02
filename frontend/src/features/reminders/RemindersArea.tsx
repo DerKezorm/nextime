@@ -13,21 +13,23 @@
  * or off, "Mitteilungen einschalten" / "Ausschalten", "Probemeldung schicken", what keeps it from working: a browser that
  * blocks them, Safari outside the installed web app; EC-2, EC-4, EC-5), "Browser mit Mitteilungen" with "Entfernen" for
  * each of the account's browsers, and the iPhone and iPad (under Connections). nextime mails no
- * notifications, so there is no way "Mail". Then nextime's own cards: "Erinnerungen" ("Auf diesem Gerät erinnern",
+ * notifications of its own, so there is no way "Mail". Then nextime's own cards: "Erinnerungen" ("Auf diesem Gerät erinnern",
  * "Nicht doppelt, wenn Apple Kalender schon erinnert", what keeps reminders from arriving: no device, no HTTPS, no
  * internet, EC-15; "So sieht die Erinnerung aus"), "Vorgabe je Kalender" with color, name and choice per calendar
  * ("wie in iCloud" for connected ones), the devices that remind. The browser's permission and sign-up are the ones of
  * TIME-21 (`features/notify/browser.ts`). Built from the ui kit. The row "iPhone und iPad" counts the paired devices and
  * those with notifications, and "Mitteilungen auf deinen Geräten" switches the kinds per device (shared module
- * geraete, G25).
+ * geraete, G25). Last the card "Teilen" with the module's `ShareMailRow` (teilen 0.1.3, decision 8): the mail "X hat
+ * den Kalender … mit dir geteilt" is on until the person switches it off here.
  */
-import { Bell, CalendarDays, Smartphone } from 'lucide-react'
+import { Bell, CalendarDays, Share2, Smartphone } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { LogoMark } from '../../components/Logo'
 import { problemText } from '../../lib/errors'
 import { DevicePushCard, useDevicesWay } from '../../vendor/nexgeraete'
+import { ShareMailRow, useShareTexts } from '../../vendor/nexteilen'
 import { Badge, Card, CheckboxRow, Notice, NotifyWays, Row, Rows } from '../../vendor/nexui'
 import { GERAETE_BASE, deviceRequest } from '../app/devices'
 import { reminderLabel } from '../calendars/labels'
@@ -38,6 +40,7 @@ import { remindersApi, type ReminderBrowser, type ReminderCalendar, type Reminde
 
 export function RemindersArea() {
   const { t, i18n } = useTranslation()
+  const shareTerms = useShareTexts(i18n.language).terms
   const devicesWay = useDevicesWay(deviceRequest, { base: GERAETE_BASE, href: '/settings/connections', language: i18n.language })
   const [settings, setSettings] = useState<ReminderSettings | null>(null)
   const [browser, setBrowser] = useState<BrowserState | null>(null)
@@ -221,6 +224,15 @@ export function RemindersArea() {
             />
           ))}
         </Rows>
+      </Card>
+
+      <Card id="sharing" icon={Share2} title={shareTerms.sharing}>
+        <ShareMailRow
+          checked={settings.share_mail !== false}
+          disabled={busy}
+          hint={settings.share_mail_blocked === 'server' ? t('reminders.area.shareMailNoServer') : settings.share_mail_blocked === 'address' ? t('reminders.area.shareMailNoAddress') : undefined}
+          onChange={(on) => void step(() => remindersApi.shareMail(on))}
+        />
       </Card>
       {problem && <Notice tone="danger">{problem}</Notice>}
     </div>

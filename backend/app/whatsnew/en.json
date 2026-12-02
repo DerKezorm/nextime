@@ -5,7 +5,7 @@
       {
         "title": "Setting up in the app",
         "where": "Settings › My account",
-        "body": "The iPhone app makes calendars, changes and orders them, connects iCloud, Google, CalDAV, subscriptions and holidays, shares calendars and switches guest links, answers invitations, ticks off tasks from nextasks, loads calendar files and moves calendars from iCloud and Google. The same rules apply as in the browser. Password, username and address you still change in the browser only."
+        "body": "The iPhone app makes calendars, changes and orders them, connects iCloud, Google, CalDAV, subscriptions and holidays, shares calendars and switches links for guests, answers invitations, ticks off tasks from nextasks, loads calendar files and moves calendars from iCloud and Google. The same rules apply as in the browser. Password, username and address you still change in the browser only."
       },
       {
         "title": "Reminders per iPhone and iPad",
@@ -20,13 +20,15 @@
       {
         "title": "Sharing with profile pictures",
         "where": "Calendar › Share …",
-        "body": "The dialog “Share” is new and the same in every nex app: at the top you search by name or address, below it every account of this server stands with its picture and name to tap; who has access already is grey with a tick. You choose the access first, and under “Has access” you change or remove it. The operator invites new people under Settings › Server › Accounts. Whoever gets a calendar shared receives a mail. nextime no longer shows other people's addresses."
+        "body": "The dialog “Share” is new and the same in every nex app: at the top you search by name or address, below it every account of this server stands with its picture and name to tap; who has access already is grey with a tick. You choose the access first, and under “Has access” you change or remove it. The operator invites new people under Settings › Server › Accounts. Whoever gets a calendar shared receives a mail; who does not want it switches it off under Settings › My account › Notifications › Sharing. nextime no longer shows other people's addresses."
       }
     ],
     "smallTitle": "Also",
     "small": [
       "A calendar account you set up through the profile before the app is taken over by the app: from then on only the app reminds on that device, never twice.",
-      "The app keeps the alarm clock and “Leave at” off per event on all your devices."
+      "The app keeps the alarm clock and “Leave at” off per event on all your devices.",
+    "Sharing has the same words everywhere: the area of the settings is “Sharing” instead of “Shares”, the lists “What you share” and “Shared with me”, the guest link “Link for guests”.",
+    "The search and the symbol picker have an X that empties what you typed; Escape empties it too, and you can type on at once."
     ]
   },
   "0.5.1": {

@@ -209,7 +209,7 @@ describe('the navigation of the settings (TIME-2 AC-7)', () => {
     expect(nav.textContent).toContain('Betreiber')
     const groups = [...nav.querySelectorAll('ul')].map((list) => box.querySelector(`#${list.getAttribute('aria-labelledby')}`)!.textContent)
     expect(groups).toEqual(['Mein Konto', 'Server'])
-    expect([...nav.querySelectorAll('ul')][0].textContent).toBe('ProfilSicherheitDarstellungKalender und KontenFreigabenAuf iPhone und CoMitnehmen und umziehenBenachrichtigungenVerbindungen')
+    expect([...nav.querySelectorAll('ul')][0].textContent).toBe('ProfilSicherheitDarstellungKalender und KontenTeilenAuf iPhone und CoMitnehmen und umziehenBenachrichtigungenVerbindungen')
     expect([...nav.querySelectorAll('ul')][1].textContent).toBe('AllgemeinVerbindungenAnmeldungMailSpeicher und SicherungGoogle einrichtenKontenLog')
     const entries = [...nav.querySelectorAll('a')]
     expect(entries.at(-1)!.getAttribute('href')).toBe('/settings/about')
@@ -310,7 +310,7 @@ describe('every card in its area (TIME-2 AC-7)', () => {
     ['security', ['security']],
     // "Aussehen" of the account module first, then nextime's own (plan "Einstellungen", Darstellung).
     ['appearance', ['appearance', 'week-start', 'week-numbers', 'clock', 'duplicates', 'month-style']],
-    ['notifications', ['notify-ways', 'devices-push', 'reminders', 'reminder-defaults', 'reminder-devices']],
+    ['notifications', ['notify-ways', 'devices-push', 'reminders', 'reminder-defaults', 'reminder-devices', 'sharing']],
     // The other nex apps are the cards of the shared module verbinden, one per partner of the catalog.
     ['connections', ['devices', 'install', 'nextasks', 'nexpaper', 'nexmail', 'nexfolk', 'nexdiary', 'nexnotes', 'api-keys', 'ai-tools']],
     ['general', ['limits', 'features', 'languages']],

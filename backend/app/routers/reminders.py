@@ -5,6 +5,7 @@ default, this browser's "Remind me on this device", and "Again in 5 min" from a 
 |---|---|---|
 | GET | ``/api/reminders`` | "Not twice", the defaults per calendar, the browsers, HTTPS and internet, the preview |
 | PUT | ``/api/reminders`` | ``{"not_double"}`` |
+| PUT | ``/api/reminders/share-mail`` | ``{"on"}``: the mail "X shared Y with you" (teilen 0.1.3) |
 | PUT | ``/api/reminders/calendars/{id}`` | ``{"choice": "none" | "source" | "15"}``, the account's default there |
 | PUT | ``/api/notify/webpush/reminders`` | ``{"on"}``: this browser reminds or not |
 | POST | ``/api/reminders/snooze`` | ``{"mark"}`` from a notification: once more in five minutes, on that browser only |
@@ -78,6 +79,14 @@ def overview(request: Request, account: Account, db: DbSession) -> dict[str, Any
 @router.put("/api/reminders", summary="\"Not twice when Apple Calendar reminds already\"")
 def set_settings(body: SettingsIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
     reminders.set_not_double(db, account, body.not_double)
+    return reminders.overview(db, account, _session_id(request, db), https(request, db))
+
+
+@router.put("/api/reminders/share-mail", summary="\"When somebody shares something with you\": the mail")
+def set_share_mail(body: SwitchIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """The person's own choice of the mail of a share (shared module teilen 0.1.3, decision 8): on from the start,
+    stored only once chosen; ``TeilenStore.share_mail`` reads it before every mail of a new share."""
+    reminders.set_share_mail(db, account, body.on)
     return reminders.overview(db, account, _session_id(request, db), https(request, db))
 
 

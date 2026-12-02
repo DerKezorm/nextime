@@ -1,6 +1,8 @@
 /** TIME-4, "Kalender-Symbol wie nexnotes": a calendar's symbol is chosen in "New calendar" and when editing, beside the
  * color, with nexnotes' picker and its search; it shows in the calendar's color in the list instead of the square, and
  * without one the square stays. Calendars of a source pick one the same way. */
+import { act } from 'react'
+
 import App from './App'
 import { calendar, calendarList } from './calendarFakes'
 import type { CalendarList } from './features/calendars/api'
@@ -65,6 +67,18 @@ describe('TIME-4 symbol', () => {
     const found = [...picker.querySelectorAll('[role="radio"]')]
     expect(found.map((node) => node.getAttribute('data-symbol'))).toContain('beach')
     await click(picker.querySelector('[data-symbol="beach"]'))
+    expect(picker.querySelector('[data-symbol="beach"]')?.getAttribute('aria-checked')).toBe('true')
+    // The search is the kit's SearchField (ui 1.5.0): its X empties it and every group is there again, the choice stays.
+    const search = picker.querySelector<HTMLInputElement>('[data-testid="symbol-search"]')!
+    await click(picker.querySelector('[data-part="search-clear"]'))
+    expect(search.value).toBe('')
+    expect(document.activeElement).toBe(search)
+    expect(picker.querySelectorAll('[role="radio"]').length).toBeGreaterThan(found.length)
+    // Escape with words empties it too and the dialog stays open.
+    type(search, 'Strand')
+    await act(async () => void search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(search.value).toBe('')
+    expect(document.querySelector('[data-testid="calendar-dialog"]')).not.toBeNull()
     expect(picker.querySelector('[data-symbol="beach"]')?.getAttribute('aria-checked')).toBe('true')
     expect(dialog.querySelector('[data-testid="calendar-look"] svg')?.getAttribute('data-symbol')).toBe('beach')
     current = calendarList([calendar(1, 'Persönlich'), calendar(2, 'Urlaub', { icon: 'beach' })])

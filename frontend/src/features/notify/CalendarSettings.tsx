@@ -24,13 +24,16 @@ import { useCalendars } from '../calendars/store'
 import { Swatch } from '../calendars/Swatch'
 import { shareKind } from '../shares/api'
 import { CalendarShareDialog } from '../shares/CalendarShareDialog'
+import { useShareTexts } from '../../vendor/nexteilen'
 import { notifyApi, type NotifyBrowser, type NotifySettings, type NotifyText } from './api'
 import { allowBrowser, browserState, stopBrowser, type BrowserState } from './browser'
 
 export function CalendarSettingsPage() {
   const { id = '' } = useParams()
   const calendarId = Number(id)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // "Teilen …" in the words of the module teilen (0.1.3, decision 10).
+  const shareTerms = useShareTexts(i18n.language).terms
   const { list, take } = useCalendars()
   const [settings, setSettings] = useState<NotifySettings | null>(null)
   const [browser, setBrowser] = useState<BrowserState | null>(null)
@@ -122,7 +125,7 @@ export function CalendarSettingsPage() {
             {kind && (
               <button type="button" className="nt-btn nt-btn-ghost h-9 text-sm" onClick={() => setDialog('share')} data-testid="calendar-settings-share">
                 <Share2 aria-hidden className="h-4 w-4" />
-                {t('shares.menu')}
+                {shareTerms.shareMenu}
               </button>
             )}
           </div>

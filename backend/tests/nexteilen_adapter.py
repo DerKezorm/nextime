@@ -141,6 +141,12 @@ class Adapter(StandardAdapter):
         with SessionLocal() as db:
             settings_service.save(db, {"share_links": allowed})
 
+    def switch_share_mail(self, role: str, on: bool) -> None:
+        # The person's own switch on My account › Notifications, through nextime's route.
+        answer = self.client(role).put("/api/reminders/share-mail", json={"on": on})
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["share_mail"] is on
+
     def block(self, role: str) -> None:
         from app.db import SessionLocal
         from app.models import Account, utcnow

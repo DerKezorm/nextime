@@ -173,6 +173,14 @@ class TeilenStore:
 
     # --- Mail ---------------------------------------------------------------------------------------------------
 
+    def share_mail(self, account: Any) -> bool:
+        """The person's choice of the mail "X shared Y with you" (teilen 0.1.3, decision 8), kept beside the other
+        notification choices in ``Account.preferences["share_mail"]``: on unless switched off."""
+        from .reminders import share_mail
+
+        row = self.db.get(Account, int(account)) if str(account).lstrip("-").isdigit() else None
+        return True if row is None else share_mail(row)
+
     def notify(self, account: Any) -> Any:
         self._post = self._post or PostStore(self.db)
         return self._post.recipient(account)

@@ -4,6 +4,7 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { describe, expect, it, vi } from 'vitest'
 
+import { SearchField } from '../vendor/nexui'
 import { Dialog } from './Dialog'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
@@ -39,6 +40,37 @@ function type(field: HTMLInputElement, words: string) {
     field.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
+
+/** A dialog with the kit's search field (ui 1.5.0), as the symbol picker has it. */
+function Searching({ onClose }: { onClose: () => void }) {
+  const [words, setWords] = useState('')
+  return (
+    <Dialog title="Symbol" onClose={onClose}>
+      <SearchField value={words} onValue={setWords} label="search" testId="search" />
+    </Dialog>
+  )
+}
+
+describe('a dialog with a search field', () => {
+  it('Escape empties the field with words first and closes the dialog only on an empty one', () => {
+    const onClose = vi.fn()
+    const host = document.createElement('div')
+    document.body.append(host)
+    let root!: Root
+    act(() => {
+      root = createRoot(host)
+      root.render(<Searching onClose={onClose} />)
+    })
+    const field = host.querySelector<HTMLInputElement>('[data-testid="search"]')!
+    type(field, 'Strand')
+    act(() => void field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(field.value).toBe('')
+    expect(onClose).not.toHaveBeenCalled()
+    act(() => void field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+    expect(onClose).toHaveBeenCalledTimes(1)
+    act(() => root.unmount())
+  })
+})
 
 describe('a dialog with several fields', () => {
   it('starts in the first field', () => {

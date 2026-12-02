@@ -5,7 +5,7 @@
       {
         "title": "Einstellen in der App",
         "where": "Einstellungen › Mein Konto",
-        "body": "Die iPhone-App legt Kalender an, ändert und ordnet sie, verbindet iCloud, Google, CalDAV, Abos und Feiertage, teilt Kalender und schaltet Gast-Links, beantwortet Einladungen, hakt Aufgaben aus nextasks ab, lädt Kalenderdateien und zieht Kalender aus iCloud und Google um. Es gelten dieselben Regeln wie im Browser. Passwort, Benutzername und Adresse änderst du weiter nur im Browser."
+        "body": "Die iPhone-App legt Kalender an, ändert und ordnet sie, verbindet iCloud, Google, CalDAV, Abos und Feiertage, teilt Kalender und schaltet Links für Gäste, beantwortet Einladungen, hakt Aufgaben aus nextasks ab, lädt Kalenderdateien und zieht Kalender aus iCloud und Google um. Es gelten dieselben Regeln wie im Browser. Passwort, Benutzername und Adresse änderst du weiter nur im Browser."
       },
       {
         "title": "Erinnerungen je iPhone und iPad",
@@ -20,13 +20,15 @@
       {
         "title": "Teilen mit Profilbildern",
         "where": "Kalender › Teilen …",
-        "body": "Der Dialog „Teilen“ ist neu und in allen nex-Apps gleich: Oben suchst du nach Name oder Adresse, darunter stehen alle Konten dieses Servers mit Bild und Namen zum Antippen, wer schon Zugriff hat, ist ausgegraut mit Haken. Das Recht wählst du vorher, unter „Hat Zugriff“ änderst oder entfernst du es. Neue Personen lädt der Betreiber unter Einstellungen › Server › Konten ein. Wer einen Kalender neu geteilt bekommt, erhält eine Mail. Adressen anderer zeigt nextime nicht mehr."
+        "body": "Der Dialog „Teilen“ ist neu und in allen nex-Apps gleich: Oben suchst du nach Name oder Adresse, darunter stehen alle Konten dieses Servers mit Bild und Namen zum Antippen, wer schon Zugriff hat, ist ausgegraut mit Haken. Das Recht wählst du vorher, unter „Hat Zugriff“ änderst oder entfernst du es. Neue Personen lädt der Betreiber unter Einstellungen › Server › Konten ein. Wer einen Kalender neu geteilt bekommt, erhält eine Mail; wer sie nicht möchte, schaltet sie unter Einstellungen › Mein Konto › Benachrichtigungen › Teilen ab. Adressen anderer zeigt nextime nicht mehr."
       }
     ],
     "smallTitle": "Außerdem",
     "small": [
       "Ein Kalenderkonto, das du vor der App über das Profil eingerichtet hast, übernimmt die App: Dann erinnert auf diesem Gerät nur noch die App, nicht doppelt.",
-      "Die App merkt sich Wecker und „Los um“ aus je Termin auf allen deinen Geräten."
+      "Die App merkt sich Wecker und „Los um“ aus je Termin auf allen deinen Geräten.",
+    "Teilen heißt überall gleich: Der Bereich der Einstellungen heißt „Teilen“ statt „Freigaben“, die Listen „Was du teilst“ und „Mit mir geteilt“, der Gast-Link „Link für Gäste“.",
+    "Die Suche und die Symbolwahl haben ein X, das die Eingabe leert; Escape leert sie auch, und du kannst gleich weitertippen."
     ]
   },
   "0.5.1": {

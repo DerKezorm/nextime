@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { Menu, MenuEntry, type MenuAnchor } from '../../components/Menu'
+import { useShareTexts } from '../../vendor/nexteilen'
 import { Box, Button, Buttons, Row, Rows } from '../../vendor/nexui'
 import { problemText } from '../../lib/errors'
 import { showNotice } from '../../lib/notice'
@@ -44,7 +45,9 @@ const HEAD_TEXT = 'py-1 text-[11px] font-semibold tracking-[0.06em] text-mist-50
  * calendar of others its page). The "+" stays at the top of the page there.
  */
 export function CalendarList({ onNavigate, settings = false }: { onNavigate?: () => void; settings?: boolean }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  // "Teilen …" in the words of the module teilen (0.1.3, decision 10).
+  const shareTerms = useShareTexts(i18n.language).terms
   const { list, failed, take } = useCalendars()
   const [dialog, setDialog] = useState<{ kind: 'add' } | { kind: 'edit' | 'delete' | 'share' | 'leave'; calendar: CalendarEntry } | null>(null)
   const navigate = useNavigate()
@@ -336,7 +339,7 @@ export function CalendarList({ onNavigate, settings = false }: { onNavigate?: ()
               onClick={() => (setDialog({ kind: 'share', calendar: menu.calendar }), setMenu(null))}
               testId="calendar-share"
             >
-              {t('shares.menu')}
+              {shareTerms.shareMenu}
             </MenuEntry>
           )}
           <MenuEntry icon={Bell} onClick={() => (navigate(`/calendar/${menu.calendar.id}`), setMenu(null))} testId="calendar-settings-entry">

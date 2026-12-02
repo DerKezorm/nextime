@@ -221,8 +221,8 @@
     "share_self": "Mit dir selbst kannst du nicht teilen.",
     "person_not_found": "Dieses Mitglied gibt es nicht.",
     "calendar_not_shareable": "Abos und Feiertage lassen sich nicht teilen.",
-    "link_own_only": "Gast-Links gibt es nur für eigene Kalender.",
-    "links_off": "Gast-Links hat der Betreiber ausgeschaltet.",
+    "link_own_only": "Links für Gäste gibt es nur für eigene Kalender.",
+    "links_off": "Links für Gäste hat der Betreiber ausgeschaltet.",
     "date_past": "Wähle einen Tag ab heute.",
     "link_invalid": "Dieser Link gilt nicht mehr.",
     "calendar_not_shared": "Mitteilungen gibt es nur für geteilte Kalender.",
@@ -404,8 +404,6 @@
     "mail": "Mail",
     "restore": "Wiederherstellen",
     "restoreChanges": "Beim Wiederherstellen kommen {{add}} dazu, {{change}} ändern sich, {{remove}} fallen weg.",
-    "shareLinks": "Teilen per Link",
-    "shareLinksHint": "Mitglieder dürfen Lese-Links zu eigenen Kalendern für Personen ohne Konto anlegen.",
     "trash": "Papierkorb leeren nach",
     "trashHint": "In Tagen, von 1 bis 3650.",
     "upload": "Sprache hochladen",
@@ -477,7 +475,6 @@
         "text": "Deine Kalender und die Konten, aus denen nextime Termine holt, etwa iCloud und Google."
       },
       "shares": {
-        "title": "Freigaben",
         "text": "Welche Kalender du mit wem teilst und was andere mit dir teilen."
       },
       "devices": {
@@ -1317,7 +1314,6 @@
     "confirmRemove": "Einrichtung entfernen?"
   },
   "shares": {
-    "menu": "Teilen …",
     "kinds": {
       "icloud": "iCloud",
       "google": "Google",
@@ -1334,26 +1330,21 @@
     },
     "area": {
       "empty": "Du teilst nichts, und niemand teilt etwas mit dir. Teilen geht über „Teilen …“ im Menü eines Kalenders.",
-      "mine": "Was du teilst",
-      "mineNone": "Du teilst gerade nichts.",
       "person": "{{name}} · {{right}}",
-      "link": "Gast-Link zum Lesen",
+      "link": "Link für Gäste",
       "since": "seit {{date}}",
       "until": "bis {{date}}",
       "ran": "abgelaufen am {{date}}",
       "takeBack": "Zurücknehmen",
-      "withMe": "Mit dir geteilt",
-      "withMeNone": "Niemand teilt gerade etwas mit dir.",
       "from": "von {{name}} · {{right}}",
-      "leave": "Verlassen",
       "gone": "„{{calendar}}“ ist nicht mehr da: {{name}} hat das Teilen beendet.",
       "hide": "Ausblenden",
       "askPerson": "Freigabe für {{name}} zurücknehmen?",
       "askPersonText": "{{name}} sieht „{{calendar}}“ danach nicht mehr.",
-      "askLink": "Gast-Link widerrufen?",
+      "askLink": "Link für Gäste widerrufen?",
       "askLinkText": "Gäste mit dem Link sehen „{{calendar}}“ danach nicht mehr.",
       "askLeave": "„{{calendar}}“ verlassen?",
-      "askLeaveText": "Der Kalender verschwindet bei dir. {{name}} kann ihn dir wieder freigeben."
+      "askLeaveText": "Der Kalender verschwindet bei dir. {{name}} kann ihn wieder mit dir teilen."
     }
   },
   "guest": {
@@ -1423,6 +1414,8 @@
       "deviceFirst": "Dieser Browser zeigt noch keine Mitteilungen von nextime.",
       "notDouble": "Nicht doppelt, wenn Apple Kalender schon erinnert",
       "notDoubleHint": "Auf einem iPhone mit eingerichtetem Kalenderkonto erinnert Apple Kalender selbst; nextime schweigt dort.",
+      "shareMailNoServer": "Auf diesem Server ist noch kein Mailserver eingetragen; bis dahin geht keine Mail hinaus.",
+      "shareMailNoAddress": "Dein Konto hat noch keine bestätigte Mailadresse (Profil); bis dahin geht keine Mail hinaus.",
       "defaults": "Vorgabe je Kalender",
       "defaultsText": "Für Termine, an denen du nichts Eigenes gewählt hast.",
       "defaultFor": "Vorgabe für {{name}}",
@@ -1453,7 +1446,7 @@
   "attachments": {
     "drop": "Dateien hierher ziehen oder",
     "choose": "auswählen",
-    "guests": "Wer den Kalender sehen darf, sieht auch die Anhänge. Gäste über den Lese-Link nicht.",
+    "guests": "Wer den Kalender sehen darf, sieht auch die Anhänge. Gäste über einen Link für Gäste nicht.",
     "ownOnly": "Anhänge gibt es nur an Terminen in nextime-Kalendern.",
     "tooLarge": "{{name}} ist zu groß ({{size}}, höchstens {{max}} MB).",
     "hide": "Ausblenden",

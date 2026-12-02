@@ -221,8 +221,8 @@
     "share_self": "You cannot share with yourself.",
     "person_not_found": "This member does not exist.",
     "calendar_not_shareable": "Subscriptions and holidays cannot be shared.",
-    "link_own_only": "Guest links are only for own calendars.",
-    "links_off": "The operator switched guest links off.",
+    "link_own_only": "Links for guests are only for own calendars.",
+    "links_off": "The operator switched links for guests off.",
     "date_past": "Choose a day from today on.",
     "link_invalid": "This link is no longer valid.",
     "calendar_not_shared": "Notifications are only for shared calendars.",
@@ -404,8 +404,6 @@
     "mail": "Mail",
     "restore": "Restore",
     "restoreChanges": "Restoring adds {{add}}, changes {{change}} and removes {{remove}}.",
-    "shareLinks": "Sharing by link",
-    "shareLinksHint": "Members may make read links to their own calendars for people without an account.",
     "trash": "Empty the trash after",
     "trashHint": "In days, from 1 to 3650.",
     "upload": "Upload language",
@@ -477,7 +475,6 @@
         "text": "Your calendars and the accounts nextime fetches events from, such as iCloud and Google."
       },
       "shares": {
-        "title": "Shares",
         "text": "Which calendars you share with whom, and what others share with you."
       },
       "devices": {
@@ -1317,7 +1314,6 @@
     "confirmRemove": "Remove the set-up?"
   },
   "shares": {
-    "menu": "Share …",
     "kinds": {
       "icloud": "iCloud",
       "google": "Google",
@@ -1334,23 +1330,18 @@
     },
     "area": {
       "empty": "You share nothing, and nobody shares anything with you. Sharing starts with “Share …” in the menu of a calendar.",
-      "mine": "What you share",
-      "mineNone": "You are not sharing anything right now.",
       "person": "{{name}} · {{right}}",
-      "link": "Guest read link",
+      "link": "Link for guests",
       "since": "since {{date}}",
       "until": "until {{date}}",
       "ran": "expired on {{date}}",
       "takeBack": "Take back",
-      "withMe": "Shared with you",
-      "withMeNone": "Nobody is sharing anything with you right now.",
       "from": "from {{name}} · {{right}}",
-      "leave": "Leave",
       "gone": "“{{calendar}}” is no longer there: {{name}} ended the sharing.",
       "hide": "Hide",
       "askPerson": "Take back the share for {{name}}?",
       "askPersonText": "{{name}} will no longer see “{{calendar}}”.",
-      "askLink": "Revoke the guest link?",
+      "askLink": "Revoke the link for guests?",
       "askLinkText": "Guests with the link will no longer see “{{calendar}}”.",
       "askLeave": "Leave “{{calendar}}”?",
       "askLeaveText": "The calendar goes from your list. {{name}} can share it with you again."
@@ -1423,6 +1414,8 @@
       "deviceFirst": "This browser shows no notifications from nextime yet.",
       "notDouble": "Not twice when Apple Calendar reminds already",
       "notDoubleHint": "On an iPhone with the calendar account set up, Apple Calendar reminds by itself; nextime stays quiet there.",
+      "shareMailNoServer": "This server has no mail server yet; until then no mail goes out.",
+      "shareMailNoAddress": "Your account has no confirmed mail address yet (Profile); until then no mail goes out.",
       "defaults": "Default per calendar",
       "defaultsText": "For events you chose nothing of your own for.",
       "defaultFor": "Default for {{name}}",
@@ -1453,7 +1446,7 @@
   "attachments": {
     "drop": "Drag files here or",
     "choose": "choose",
-    "guests": "Whoever may see the calendar sees the attachments too. Guests with the read link do not.",
+    "guests": "Whoever may see the calendar sees the attachments too. Guests with a link for guests do not.",
     "ownOnly": "Attachments are only for events in nextime calendars.",
     "tooLarge": "{{name}} is too large ({{size}}, at most {{max}} MB).",
     "hide": "Hide",

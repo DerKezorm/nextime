@@ -153,7 +153,7 @@ describe('TIME-9 the attachments of an event', () => {
     await openEvent()
     expect(field('attachment-list')).toBeNull()
     expect(field('attachment-drop')!.textContent).toBe('Dateien hierher ziehen oder auswählen')
-    expect(field('attachment-guests')!.textContent).toBe('Wer den Kalender sehen darf, sieht auch die Anhänge. Gäste über den Lese-Link nicht.')
+    expect(field('attachment-guests')!.textContent).toBe('Wer den Kalender sehen darf, sieht auch die Anhänge. Gäste über einen Link für Gäste nicht.')
   })
 
   it('TIME-9 AC-7 AC-6 several files upload each with its own progress, and "Abbrechen" leaves nothing', async () => {

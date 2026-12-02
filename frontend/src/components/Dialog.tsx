@@ -2,7 +2,8 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-/** A dialog over the page: Escape and the scrim close it, focus starts inside and comes back afterwards. */
+/** A dialog over the page: Escape and the scrim close it, focus starts inside and comes back afterwards. Escape in a
+ * search field with words (ui `SearchField`) empties the field and leaves the dialog open. */
 /** `lead` stands before the title, for a symbol; the title alone names the dialog. */
 export function Dialog({ title, onClose, children, wide = false, medium = false, lead }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; medium?: boolean; lead?: ReactNode }) {
   const { t } = useTranslation()
@@ -18,6 +19,9 @@ export function Dialog({ title, onClose, children, wide = false, medium = false,
     first?.focus()
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // The kit's search field with words empties itself first (ui 1.5.0); the next Escape closes the dialog.
+        const target = e.target
+        if (target instanceof HTMLInputElement && target.value && target.closest('[data-part="search-field"]')) return
         e.stopPropagation()
         close.current()
       }
