@@ -228,9 +228,9 @@ describe('TIME-19 "Freigaben" under Settings', () => {
     expect(box.querySelectorAll('[data-testid="shares-with-me-row"]')[1].textContent).toContain('von Anna · ganz zeigen')
     // Taking back asks first.
     await click(box.querySelector('[data-testid="shares-take-back"]'))
-    expect(dialogName()).toBe('Freigabe für Anna zurücknehmen?')
+    expect(dialogName()).toBe('Teilen mit Anna beenden?')
     expect(calls.some((call) => call.method === 'DELETE')).toBe(false)
-    await click(byText('Zurücknehmen', document.querySelector('[role="dialog"]')!))
+    await click(byText('Beenden', document.querySelector('[role="dialog"]')!))
     expect(calls.some((call) => call.method === 'DELETE' && call.path === '/api/calendars/5/sharing/2')).toBe(true)
   })
 
@@ -293,7 +293,7 @@ describe('TIME-19 the guest page', () => {
     expect(box.querySelector<HTMLAnchorElement>('[data-testid="guest-subscribe"]')!.getAttribute('href')).toBe('webcal://kalender.example.com/abo/q8Zt3f.ics')
     expect(box.querySelector('[data-testid="guest-subscribe"]')!.textContent).toBe('In meinem Kalender abonnieren')
     expect(box.querySelector('[data-testid="guest-copy"]')!.textContent).toBe('Adresse kopieren')
-    expect(box.textContent).toContain('Abonniert bleibt der Kalender auf deinem Gerät aktuell, bis Carla den Link zurücknimmt.')
+    expect(box.textContent).toContain('Abonniert bleibt der Kalender auf deinem Gerät aktuell, bis Carla den Link widerruft.')
     const rows = [...box.querySelectorAll('[data-testid="guest-event"]')].map((row) => row.textContent)
     expect(rows[0]).toContain('Elternabend')
     expect(rows[0]).toContain('Schule')

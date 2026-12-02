@@ -190,7 +190,7 @@ function AppleGuide() {
   )
 }
 
-/** A new password for an access that expired (AC-11): calendars, colors, collections and shares stay as they are. */
+/** A new password for an access that expired (AC-11): calendars, colors and collections stay as they are, shared calendars stay shared. */
 export function ReconnectDialog({ row, onDone, onClose }: { row: SourceRow; onDone: (sources: Sources) => void; onClose: () => void }) {
   const { t } = useTranslation()
   const [password, setPassword] = useState('')

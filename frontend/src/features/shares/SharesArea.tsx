@@ -1,7 +1,7 @@
 /**
  * Settings › My account › Sharing (TIME-19 AC-6, T19-Freigaben): everything the member shares and everything shared
  * with it, in one place. "What you share": per calendar the person with right and since when, or the link for guests
- * with since and until, each with "Zurücknehmen" (asked first). "Shared with me": per calendar its owner and the right, with
+ * with since and until, each with "Beenden" or "Widerrufen" (asked first). "Shared with me": per calendar its owner and the right, with
  * "Verlassen" (asked first), never the other people it is shared with (AC-16); a calendar that went shows a notice with
  * "Ausblenden" (AC-14). Without anything, a sentence says where sharing starts (EC-6). Cards and rows as nexnotes'
  * settings. The titles of the lists and "Verlassen" are the words of the module teilen (`terms`, 0.1.3).
@@ -104,7 +104,7 @@ export function SharesArea() {
                     : t('shares.link.untilRevoked')}
               </span>
               <Button kind="danger" size="sm" icon="Undo2" onClick={() => setAsking(row.kind === 'person' ? { kind: 'person', row } : { kind: 'link', row })} testId="shares-take-back">
-                {t('shares.area.takeBack')}
+                {t(row.kind === 'person' ? 'shares.area.end' : 'shares.area.revoke')}
               </Button>
             </li>
           ))}
@@ -154,7 +154,7 @@ export function SharesArea() {
                 ? t('shares.area.askLinkText', { calendar: asking.row.calendar.name })
                 : t('shares.area.askLeaveText', { name: asking.row.owner })
           }
-          confirm={asking.kind === 'leave' ? { label: terms.leave, kind: 'danger', icon: 'LogOut' } : { label: t('shares.area.takeBack'), kind: 'danger', icon: 'Undo2' }}
+          confirm={asking.kind === 'leave' ? { label: terms.leave, kind: 'danger', icon: 'LogOut' } : { label: t(asking.kind === 'person' ? 'shares.area.end' : 'shares.area.revoke'), kind: 'danger', icon: 'Undo2' }}
           cancel={t('common.cancel')}
           closeLabel={t('common.close')}
           busy={busy}

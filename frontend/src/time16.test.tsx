@@ -231,7 +231,7 @@ describe('TIME-16 "Google einrichten" for the operator', () => {
     const steps = all('google-step')
     expect(steps).toHaveLength(5)
     expect(steps.map((step) => step.querySelector('strong')!.textContent)).toEqual(['Projekt anlegen', 'Google Calendar API einschalten', 'Zustimmungsseite einrichten', 'Zugangsdaten erstellen', 'Werte hier eintragen'])
-    expect(steps[2].textContent).toContain('Extern, App-Name nextime, Status „In Produktion“, damit Freigaben nicht nach 7 Tagen ablaufen.')
+    expect(steps[2].textContent).toContain('Extern, App-Name nextime, Status „In Produktion“, damit die Verbindungen zu Google nicht nach 7 Tagen ablaufen.')
     expect(steps.every((step) => step.dataset.done === 'false')).toBe(true)
     expect(one('google-redirect')!.textContent).toBe('https://nextime.example.com/api/google/callback')
     await click(one('google-copy'))

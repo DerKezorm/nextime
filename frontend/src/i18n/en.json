@@ -219,7 +219,7 @@
     "source_address_local": "This server is in the local network. The operator has to allow that first: Server › Connections › Other nex apps › “Connections into the local network”.",
     "subscription_unreachable": "The link cannot be reached right now. Please try again in a moment.",
     "share_self": "You cannot share with yourself.",
-    "person_not_found": "This member does not exist.",
+    "person_not_found": "This person no longer exists.",
     "calendar_not_shareable": "Subscriptions and holidays cannot be shared.",
     "link_own_only": "Links for guests are only for own calendars.",
     "links_off": "The operator switched links for guests off.",
@@ -408,7 +408,7 @@
     "trashHint": "In days, from 1 to 3650.",
     "upload": "Upload language",
     "uploadMax": "Largest file per attachment",
-    "backupHolds": "A backup contains the calendars kept on this server with their events, all attachments, the accounts with their shares, the settings, the encrypted access data and the key of the server. Not in it: the log and added language files, nor a key set through NEXTIME_SECRET_KEY.",
+    "backupHolds": "A backup contains the calendars kept on this server with their events, all attachments, the accounts and what they share, the settings, the encrypted access data and the key of the server. Not in it: the log and added language files, nor a key set through NEXTIME_SECRET_KEY.",
     "part": "{{name}} {{size}}",
     "parts": {
       "database": "Database",
@@ -1124,7 +1124,7 @@
       "safe": "The password lies encrypted on your server, and you can revoke it at Apple at any time."
     },
     "reconnectTitle": "Connect “{{name}}” again",
-    "reconnectText": "Enter a new password. The calendars chosen, colors, collections and shares stay as they are.",
+    "reconnectText": "Enter a new password. The calendars chosen, colors and collections stay as they are; what you share stays shared.",
     "connectedTitle": "{{kind}} connected",
     "chooseTitle": "Choose {{kind}} calendars",
     "chooseAny": "Choose calendars",
@@ -1288,7 +1288,7 @@
       },
       "consent": {
         "title": "Set up the consent screen",
-        "text": "External, app name nextime, publishing status “In production”, so that grants do not expire after 7 days."
+        "text": "External, app name nextime, publishing status “In production”, so that the connections to Google do not expire after 7 days."
       },
       "client": {
         "title": "Create credentials",
@@ -1335,11 +1335,12 @@
       "since": "since {{date}}",
       "until": "until {{date}}",
       "ran": "expired on {{date}}",
-      "takeBack": "Take back",
+      "end": "Stop",
+      "revoke": "Revoke",
       "from": "from {{name}} · {{right}}",
       "gone": "“{{calendar}}” is no longer there: {{name}} ended the sharing.",
       "hide": "Hide",
-      "askPerson": "Take back the share for {{name}}?",
+      "askPerson": "Stop sharing with {{name}}?",
       "askPersonText": "{{name}} will no longer see “{{calendar}}”.",
       "askLink": "Revoke the link for guests?",
       "askLinkText": "Guests with the link will no longer see “{{calendar}}”.",
@@ -1353,7 +1354,7 @@
     "subscribe": "Subscribe in my calendar",
     "copy": "Copy address",
     "copied": "Address copied",
-    "stays": "Once subscribed, the calendar stays up to date on your device until {{name}} takes the link back.",
+    "stays": "Once subscribed, the calendar stays up to date on your device until {{name}} revokes the link.",
     "none": "No coming events. You can still subscribe.",
     "allDay": "all day",
     "more": "Show more",
@@ -1675,7 +1676,7 @@
       "invitationsStay_one": "{{count}} invitation is not accepted and stays where it is.",
       "invitationsStay_other": "{{count}} invitations are not accepted and stay where they are.",
       "again": "Moved before into “{{name}}”: what is there already is skipped.",
-      "sharedBefore": "The calendar is shared. The share stays with the old calendar.",
+      "sharedBefore": "The calendar is shared. Only the old calendar stays shared.",
       "go": "Move",
       "moving": "Moving …",
       "done_one": "{{count}} event moved.",

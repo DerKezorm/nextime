@@ -28,9 +28,9 @@ the column "Coming up" on the right folds away.*
 *An event opens over the page: times and time zone, busy or free, calendar and repeat, reminders that are yours alone,
 a place with a link to a map, notes with links.*
 
-![Sharing the calendar "Family": four members with the right to read or to edit, and a read link for guests](docs/screenshots/share.png)
+![Sharing the calendar "Family": four members with the right to read or to edit, and a link for guests](docs/screenshots/share.png)
 
-*Share a calendar with members of the server, each with a right of their own, or with guests through a read link they
+*Share a calendar with members of the server, each with a right of their own, or with guests through a link for guests they
 can subscribe to.*
 
 <p>
@@ -50,7 +50,7 @@ address. On a phone the week shows three days, and nextime installs from the bro
   authentik or Microsoft Entra ID.
 - **Operation.** Backups every night at 03:00 in the server's time zone, or every week or month (14 kept, all
   adjustable), one made by hand with a note of its own; restore with a check of what comes, changes and goes; a log
-  with four levels that blacks out keys and guest links; system mail through the operator's mail server; limits and
+  with four levels that blacks out keys and links for guests; system mail through the operator's mail server; limits and
   switches for the whole server. "Ready for the internet?" checks HTTPS, the second factor, the brake on guessing,
   cookies, the proxy and whether the server reaches the internet. Only the operator sees when a new version is out.
 - **Calendars and events.** Own calendars with eleven colors or one of your own and a symbol, hidden or shown, in an

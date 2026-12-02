@@ -217,7 +217,7 @@ _OLD_CODES = {
     "share_level_invalid": ("invalid_right", "This right is not offered for this calendar.", 422),
     "share_self": ("share_self", "You cannot share a calendar with yourself.", 422),
     "share_owner": ("share_self", "You cannot share a calendar with yourself.", 422),
-    "share_person_not_found": ("person_not_found", "This member does not exist.", 404),
+    "share_person_not_found": ("person_not_found", "This person no longer exists.", 404),
     "share_guest_not_offered": ("link_own_only", "Links for guests are only for own calendars.", 409),
     "share_guest_off": ("links_off", "The operator switched links for guests off.", 403),
     "share_date_invalid": ("invalid_date", "This date does not exist.", 422),
