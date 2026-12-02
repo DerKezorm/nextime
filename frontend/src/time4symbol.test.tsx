@@ -1,6 +1,6 @@
 /** TIME-4, "Kalender-Symbol wie nexnotes": a calendar's symbol is chosen in "New calendar" and when editing, beside the
- * color, with nexnotes' picker and its search; it shows in the calendar's color in the list instead of the square, and
- * without one the square stays. Calendars of a source pick one the same way. */
+ * color, with the kit's picker (ui 1.6.0, the same in every nex app) and its search; it shows in the calendar's color
+ * in the list instead of the square, and without one the square stays. Calendars of a source pick one the same way. */
 import { act } from 'react'
 
 import App from './App'
@@ -15,6 +15,8 @@ const anna = me({ display: { week_start: 1, week_numbers: true, clock: 'auto', t
 beforeEach(async () => {
   start()
   await i18n.changeLanguage('de')
+  // The kit speaks the page's language (`speak` sets it in the app).
+  document.documentElement.lang = 'de'
 })
 afterEach(() => {
   stop()
@@ -65,9 +67,9 @@ describe('TIME-4 symbol', () => {
     type(dialog.querySelector<HTMLInputElement>('[data-testid="calendar-name-field"]')!, 'Urlaub')
     type(picker.querySelector<HTMLInputElement>('[data-testid="symbol-search"]')!, 'Strand')
     const found = [...picker.querySelectorAll('[role="radio"]')]
-    expect(found.map((node) => node.getAttribute('data-symbol'))).toContain('beach')
-    await click(picker.querySelector('[data-symbol="beach"]'))
-    expect(picker.querySelector('[data-symbol="beach"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(found.map((node) => node.getAttribute('data-symbol'))).toContain('tree-palm')
+    await click(picker.querySelector('[data-symbol="tree-palm"]'))
+    expect(picker.querySelector('[data-symbol="tree-palm"]')?.getAttribute('aria-checked')).toBe('true')
     // The search is the kit's SearchField (ui 1.5.0): its X empties it and every group is there again, the choice stays.
     const search = picker.querySelector<HTMLInputElement>('[data-testid="symbol-search"]')!
     await click(picker.querySelector('[data-part="search-clear"]'))
@@ -79,11 +81,11 @@ describe('TIME-4 symbol', () => {
     await act(async () => void search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
     expect(search.value).toBe('')
     expect(document.querySelector('[data-testid="calendar-dialog"]')).not.toBeNull()
-    expect(picker.querySelector('[data-symbol="beach"]')?.getAttribute('aria-checked')).toBe('true')
-    expect(dialog.querySelector('[data-testid="calendar-look"] svg')?.getAttribute('data-symbol')).toBe('beach')
-    current = calendarList([calendar(1, 'Persönlich'), calendar(2, 'Urlaub', { icon: 'beach' })])
+    expect(picker.querySelector('[data-symbol="tree-palm"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(dialog.querySelector('[data-testid="calendar-look"] svg')?.getAttribute('data-symbol')).toBe('tree-palm')
+    current = calendarList([calendar(1, 'Persönlich'), calendar(2, 'Urlaub', { icon: 'tree-palm' })])
     await click(dialog.querySelector('[data-testid="calendar-save"]'))
-    expect(calls.find((call) => call.method === 'POST' && call.path === '/api/calendars')?.body).toMatchObject({ name: 'Urlaub', icon: 'beach' })
+    expect(calls.find((call) => call.method === 'POST' && call.path === '/api/calendars')?.body).toMatchObject({ name: 'Urlaub', icon: 'tree-palm' })
   })
 
   it('TIME-4 symbol editing a calendar of a source shows its symbol and "Ohne Symbol" takes it away', async () => {

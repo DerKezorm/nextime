@@ -27,8 +27,9 @@ router = APIRouter(prefix="/api/calendars", tags=["calendars"])
 class CalendarIn(BaseModel):
     name: str = Field(max_length=400)
     color: str = Field(default="slate", max_length=16)
-    #: A symbol of the list nexnotes' folders have; "" for none (the color dot).
-    icon: str = Field(default="", max_length=64)
+    #: A symbol of the kit's catalogue (a lucide name, ``services/symbols.py``); "" for none (the color dot). The
+    #: published iPhone app sends its short names, translated on the way in.
+    icon: symbols.AppIcon = Field(default="", max_length=64)
     background: bool = False
     default: bool = False
     reminder: int = 0
@@ -43,7 +44,7 @@ class CalendarChange(BaseModel):
     name: str | None = Field(default=None, max_length=400)
     color: str | None = Field(default=None, max_length=16)
     #: "" takes the symbol away.
-    icon: str | None = Field(default=None, max_length=64)
+    icon: symbols.AppIconOrNone = Field(default=None, max_length=64)
     background: bool | None = None
     reminder: int | None = None
     #: The account's own defaults for new events (TIME-4); ``{}`` as from the start.

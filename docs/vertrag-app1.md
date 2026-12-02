@@ -6,9 +6,19 @@ this text; a change raises `api` or is agreed on both sides first. It follows ne
 token, `hello`, `me`, `changes` with `wait`, the same errors, the same browser pages. What differs, and why, is listed
 in "Differences from nexnotes" at the end.
 
-Status: draft 0.10 (02.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
-`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4, 0.9 with nextime 0.6.0, 0.10 with the module teilen on branch `teilen`; none
-released yet). Every part named **later** before 0.9 is built now; `hello.features` names each.
+Status: draft 0.11 (02.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
+`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4, 0.9 with nextime 0.6.0, 0.10 with the module teilen on branch `teilen`, 0.11 with the kit's symbols ui 1.6.0
+on branch `symbole-ui160`; none released yet). Every part named **later** before 0.9 is built now; `hello.features` names each.
+
+Changes in 0.11 (02.12.2026, nextime 0.6.0 on branch `symbole-ui160`, the symbol catalogue of the kit ui 1.6.0;
+every call of 0.10 answers in the same form with the same codes):
+- `lucide_symbols`: a calendar's `icon` is a lucide name of the catalogue every nex app shares (260 names: `house`,
+  `book-open`, `list-checks`); the server renamed the stored short names once. An app that sends the header
+  `X-Nex-Symbols: lucide` sends and gets lucide names everywhere under `/api/app/1`, also for nextasks' spaces and
+  lists (`/tasks`, `/nextasks…`), whatever names its nextasks stores. Without the header (the published app) every
+  `icon` keeps the short names of 0.10 both ways: a calendar's as nextime's of before (`checklist`, `book` the open
+  book), nextasks' as nextasks' (`idea`, `book` the closed book, `open`); a symbol only the catalogue has (`chef-hat`
+  for nextasks) comes as its lucide name. An app sends the header only when `hello.features` names `lucide_symbols`.
 
 Changes in 0.10 (02.12.2026, nextime 0.6.0 on branch `teilen`, the shared module teilen 0.1.0; every call of 0.9
 answers in the same form with the same codes):
@@ -356,7 +366,8 @@ The cursor is an opaque string; the app keeps it as it came and never builds one
     `holidays` or `shared`; `kind`: the source's kind or empty; `right`: `owner`, `edit`, `read`, `busy`; `writable`:
     the account may enter events now (false also while a source's access expired); `holiday`: „Tage hervorheben“
     (the account's own); `background`, `color` (a name of the eleven colours or `#rrggbb`), `icon` (a name of the
-    server's symbols or empty), `reminder` (minutes, the calendar's default), `defaults` (the account's own defaults
+    server's symbols or empty; since 0.11 a lucide name with `X-Nex-Symbols: lucide`), `reminder` (minutes, the
+    calendar's default), `defaults` (the account's own defaults
     for new events, as in the browser); `owner`: `{"id", "name"}` of a shared calendar's owner, else `null`; `shared`:
     an own calendar shared with somebody; `source_state`: `ok`, `expired`, `unreachable`, `paused` or `null` (only for
     the one who connected the source); `synced_at` (0.4) the last round with the source that worked, ISO in UTC, or

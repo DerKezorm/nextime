@@ -38,7 +38,7 @@ export type CalendarEntry = {
   id: number
   name: string
   color: CalendarColor
-  /** Its symbol (a name of `lib/symbols.ts`), drawn in its color; empty: the color square (TIME-4, as nexnotes). */
+  /** Its symbol (a lucide name of the kit's catalogue, ui 1.6.0), drawn in its color; empty: the color square (TIME-4, as nexnotes). */
   icon?: string
   background: boolean
   /** "Highlight its days", the person's own: the days of its background events stand out in month and week. As from

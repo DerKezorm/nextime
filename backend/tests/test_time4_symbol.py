@@ -1,5 +1,5 @@
-"""TIME-4, "Kalender-Symbol wie nexnotes": a calendar carries a symbol of the list nexnotes' folders have, drawn in its
-color; without one it keeps its color square. Only names of the list, else refused; stored only in nextime (a calendar
+"""TIME-4, "Kalender-Symbol wie nexnotes": a calendar carries a symbol of the kit's catalogue (ui 1.6.0, lucide names,
+the same as nexnotes' folders), drawn in its color; without one it keeps its color square. Only names of the list, else refused; stored only in nextime (a calendar
 of a source keeps it here, nothing goes there); in the list of calendars, the API and the export."""
 
 from __future__ import annotations
@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_time4_symbol_the_page_and_the_server_know_the_same_symbols_as_nexnotes() -> None:
-    symbols = (ROOT / "frontend" / "src" / "lib" / "symbols.ts").read_text(encoding="utf-8")
-    drawn = re.findall(r"\{ name: '([a-z0-9-]+)', icon: \w+, group: '\w+', words: '[^']*' \}", symbols)
+    symbols = (ROOT / "frontend" / "src" / "vendor" / "nexui" / "symbolCatalogue.ts").read_text(encoding="utf-8")
+    drawn = re.findall(r"\{ name: '([a-z0-9-]+)', icon: \w+, group: '\w+', words: '[^']*'(?:, was: '[a-z0-9-]+')? \}",
+                       symbols)
     assert tuple(drawn) == SYMBOLS
     assert len(SYMBOLS) == len(set(SYMBOLS)) >= 250
     sister = ROOT.parent / "nexnotes" / "backend" / "app" / "services" / "symbols.py"
@@ -38,14 +39,14 @@ def test_time4_symbol_made_changed_taken_away_and_an_unknown_one_refused(client:
     assert made.status_code == 201, made.text
     reisen = named(client, "Reisen")
     assert reisen["icon"] == "plane"
-    assert client.patch(f"/api/calendars/{reisen['id']}", json={"icon": "beach"}).status_code == 200
-    assert named(client, "Reisen")["icon"] == "beach"
-    for wrong in ("skull-crossbones", "Plane", "plane ", "<svg>", "folder/x"):
+    assert client.patch(f"/api/calendars/{reisen['id']}", json={"icon": "tree-palm"}).status_code == 200
+    assert named(client, "Reisen")["icon"] == "tree-palm"
+    for wrong in ("checklist", "skull-crossbones", "Plane", "plane ", "<svg>", "folder/x"):
         refused = client.patch(f"/api/calendars/{reisen['id']}", json={"icon": wrong})
         assert refused.status_code == 422 and code(refused) == "calendar_icon_unknown", wrong
         refused = client.post("/api/calendars", json={"name": "Nein", "icon": wrong})
         assert refused.status_code == 422 and code(refused) == "calendar_icon_unknown", wrong
-    assert named(client, "Reisen")["icon"] == "beach"
+    assert named(client, "Reisen")["icon"] == "tree-palm"
     assert all(row["name"] != "Nein" for row in client.get("/api/calendars").json()["calendars"])
     # Empty takes it away: the color square again.
     assert client.patch(f"/api/calendars/{reisen['id']}", json={"icon": ""}).status_code == 200
@@ -97,9 +98,9 @@ def test_time4_symbol_a_calendar_of_a_source_keeps_it_here_and_nothing_goes_ther
 
 
 def test_time4_symbol_in_the_export_and_the_api(client: TestClient, account: Account) -> None:
-    familie = make_calendar(client, "Familie", icon="family")
+    familie = make_calendar(client, "Familie", icon="users-round")
     text = client.get(f"/api/calendars/{familie}/export.ics").text
-    assert "X-NEXTIME-ICON:family\r\n" in text
+    assert "X-NEXTIME-ICON:users-round\r\n" in text
     plain = make_calendar(client, "Ohne")
     assert "X-NEXTIME-ICON" not in client.get(f"/api/calendars/{plain}/export.ics").text
     made = client.post("/api/keys", json={"name": "Skript", "level": "read"})
@@ -107,4 +108,4 @@ def test_time4_symbol_in_the_export_and_the_api(client: TestClient, account: Acc
     with TestClient(client.app) as program:
         listed = program.get("/api/v1/calendars", headers={"Authorization": f"Bearer {made.json()['token']}"})
     assert listed.status_code == 200, listed.text
-    assert {row["name"]: row["icon"] for row in listed.json()["calendars"]}["Familie"] == "family"
+    assert {row["name"]: row["icon"] for row in listed.json()["calendars"]}["Familie"] == "users-round"

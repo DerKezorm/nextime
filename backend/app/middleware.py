@@ -316,3 +316,76 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
         },
         headers={"X-Request-Id": request_id},
     )
+
+
+class SymbolNamesMiddleware:
+    """0.6.0: the published iPhone app speaks the symbols' short names of before 0.6.0 (``services/symbols.py``). For a
+    call to ``/api/app/1`` without ``X-Nex-Symbols: lucide`` the names it sends are translated where the bodies are read
+    (``symbols.from_app``, by ``speaks_old``) and every ``icon`` of a JSON answer is translated back here: a calendar's
+    to nextime's short names, a space's or list's of nextasks (``/tasks``, ``/nextasks…``) to nextasks' short names.
+    Pure ASGI; only those answers are buffered."""
+
+    PREFIX = "/api/app/1/"
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: dict, receive: Callable, send: Callable) -> None:
+        from .services import symbols
+
+        path = scope.get("path", "")
+        if scope["type"] not in ("http", "websocket") or not path.startswith(self.PREFIX):
+            await self.app(scope, receive, send)
+            return
+        lucide = any(name.lower() == symbols.HEADER.encode() and value.strip().lower() == symbols.LUCIDE.encode()
+                     for name, value in scope.get("headers", []))
+        if lucide:
+            await self.app(scope, receive, send)
+            return
+        token = symbols.speaks_old.set(True)
+        try:
+            if scope["type"] != "http":
+                await self.app(scope, receive, send)
+                return
+            rest = path[len(self.PREFIX):]
+            nextasks = rest == "tasks" or rest.startswith(("tasks/", "nextasks"))
+            await self.app(scope, receive, self._old_names(send, nextasks=nextasks))
+        finally:
+            symbols.speaks_old.reset(token)
+
+    @staticmethod
+    def _old_names(send: Callable, *, nextasks: bool) -> Callable:
+        from .services import symbols
+
+        start: dict | None = None
+        chunks: list[bytes] = []
+
+        async def translating_send(message: dict) -> None:
+            nonlocal start
+            if message["type"] == "http.response.start":
+                kind = next((value for name, value in message.get("headers", []) if name.lower() == b"content-type"),
+                            b"")
+                if not kind.startswith(b"application/json"):
+                    # Files, pictures, streams: passed on as they come.
+                    await send(message)
+                    return
+                start = message
+                return
+            if start is None or message["type"] != "http.response.body":
+                await send(message)
+                return
+            chunks.append(message.get("body", b""))
+            if message.get("more_body", False):
+                return
+            body = b"".join(chunks)
+            try:
+                body = json.dumps(symbols.old_names_out(json.loads(body), nextasks=nextasks), ensure_ascii=False,
+                                  separators=(",", ":")).encode("utf-8") if body else body
+            except ValueError:
+                pass
+            headers = [(name, value) for name, value in start.get("headers", []) if name.lower() != b"content-length"]
+            headers.append((b"content-length", str(len(body)).encode("ascii")))
+            await send({**start, "headers": headers})
+            await send({"type": "http.response.body", "body": body, "more_body": False})
+
+        return translating_send

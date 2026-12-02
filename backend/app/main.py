@@ -21,7 +21,13 @@ from . import __version__, private
 from .config import get_settings
 from .db import SessionLocal, init_db
 from .errors import detail
-from .middleware import ForwardedProtoMiddleware, GuardMiddleware, RequestContextMiddleware, unhandled_error
+from .middleware import (
+    ForwardedProtoMiddleware,
+    GuardMiddleware,
+    RequestContextMiddleware,
+    SymbolNamesMiddleware,
+    unhandled_error,
+)
 from .routers import about, auth, health, invites, oidc, server
 from .routers import accounts as accounts_router
 from .routers import api_v1 as api_v1_router
@@ -229,6 +235,8 @@ app = FastAPI(
     openapi_url="/api/openapi.json" if get_settings().api_docs else None,
     redoc_url=None,
 )
+# Innermost: the symbols' short names of the published iPhone app (0.6.0) are translated next to the routes.
+app.add_middleware(SymbolNamesMiddleware)
 # Added last, runs first: the request id and headers wrap everything, the guard sits inside it.
 app.add_middleware(GuardMiddleware)
 app.add_middleware(RequestContextMiddleware)

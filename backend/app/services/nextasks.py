@@ -48,7 +48,7 @@ from sqlalchemy.orm import Session
 
 from ..errors import detail
 from ..models import Account, NextasksConnection, TaskTick, utcnow
-from . import display, ical, outbound, settings_service, vault, verbinden_store
+from . import display, ical, outbound, settings_service, symbols, vault, verbinden_store
 
 logger = logging.getLogger("nextime.nextasks")
 
@@ -67,6 +67,8 @@ PAGE = 500
 CACHE_SECONDS = 60
 #: The features a nextasks must name in ``/me``.
 FEATURES = ("tasks",)
+#: What a nextasks names in ``/me`` once its symbols are lucide names (ui 1.6.0).
+LUCIDE_FEATURE = "lucide_symbols"
 AGENT = "nextime"
 LOW_PORTS = (80, 443)
 CONNECTS_PER_MINUTE = 5
@@ -675,6 +677,7 @@ def _world(access: Access, account_id: int) -> dict[str, Any]:
                             "icon": _mark(one.get("icon"), SYMBOL), "color": _mark(one.get("color"), COLOR)}
     for area_id, area in named.items():
         areas.setdefault(area_id, area)
+    _symbols_as_lucide(access, [*areas.values(), *named.values(), *lists.values()])
     world = {"areas": dict(list(areas.items())[:MAX_AREAS]), "lists": lists}
     with _cache_lock:
         _world_cache[account_id] = (time.monotonic(), world)
@@ -718,6 +721,28 @@ def _rows(row: NextasksConnection, world: dict[str, Any]) -> tuple[list[dict[str
                              "icon": one["icon"], "color": one["color"], "link": _link(f"{base}/lists/{one['id']}")})
                 of_list[one["id"]] = one["id"]
     return rows[:MAX_AREAS], of_list
+
+
+def _symbols_as_lucide(access: Access, things: list[dict[str, Any]]) -> None:
+    """The symbols of spaces and lists as lucide names (ui 1.6.0), whether nextasks still stores its short names or
+    lucide names already. Only ``phone`` means two things (its smartphone, lucide's receiver): for it ``/me`` says
+    whether nextasks speaks lucide names (``LUCIDE_FEATURE``); a nextasks that does not say so is one of before."""
+    lucide: bool | None = None
+    # Each once: a space stands in both lists (renaming twice would make the old ``call`` the smartphone).
+    for thing in {id(thing): thing for thing in things}.values():
+        name = thing.get("icon") or ""
+        if name in symbols.NEXTASKS_TWOFOLD and lucide is None:
+            lucide = _speaks_lucide(access)
+        thing["icon"] = symbols.from_nextasks(name, lucide=bool(lucide))
+
+
+def _speaks_lucide(access: Access) -> bool:
+    try:
+        me = request(access, "GET", "me", seconds=SECONDS)
+    except NextasksError:
+        return False
+    features = me.get("features") if isinstance(me, dict) else None
+    return isinstance(features, list) and LUCIDE_FEATURE in features
 
 
 def _mark(value: Any, rule: re.Pattern[str]) -> str:

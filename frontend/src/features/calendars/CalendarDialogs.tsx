@@ -2,19 +2,20 @@
  * "New calendar" and editing one (TIME-4 AC-1, AC-7, EC-3, EC-6, EC-13), "Add calendar" with its seven ways and the
  * count against 20 (AC-6, AC-8, TIME-15 AC-7), and the question before deleting (AC-4).
  */
-import { Check } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ApiError } from '../../api/client'
 import { Dialog } from '../../components/Dialog'
 import { CheckLine } from '../../components/CheckLine'
-import { SymbolPicker } from '../../components/SymbolPicker'
 import { errorText, problemText } from '../../lib/errors'
-import { CALENDAR_COLORS, calendarsApi, newRef, type CalendarColor, type CalendarEntry, type CalendarList, type PaletteColor } from './api'
+import { useTheme } from '../../lib/useTheme'
+import { useAccountId } from '../../state/auth'
+import { ColorField, SymbolPicker, type ColorChoice } from '../../vendor/nexui'
+import { CALENDAR_COLORS, calendarsApi, newRef, type CalendarColor, type CalendarEntry, type CalendarList } from './api'
 import type { NewDefaults } from './defaults'
 import { NewEventDefaults } from './NewEventDefaults'
-import { colorVar, hexOf, isOwnColor, Swatch } from './Swatch'
+import { colorVar, PALETTE, Swatch } from './Swatch'
 import { sourcesApi } from '../sources/api'
 import { useKindName } from '../sources/store'
 
@@ -22,170 +23,41 @@ const NAME_MAX = 60
 
 
 /**
- * The eleven colors as a radio group: arrow keys move, each has its name for a screen reader (EC-13). Below, as
- * nexnotes' "Symbol und Farbe": "Eigene Farbe" through the system's color picker or as `#rrggbb` (decided while
- * testing, 2026-11-23); a calendar always has a color, so there is no "Ohne Farbe".
+ * The calendar's color (TIME-4, EC-13): the kit's `ColorField` (ui 1.6.0), the same in every nex app, with the eleven
+ * of the design system in the shades of the look shown, "Eigene Farbe" through the system's picker or as `#rrggbb`, and
+ * the own colors used last on this device for this account. A calendar always has a color: no "Ohne Farbe".
  */
-export function ColorChoice({ value, onChange, onWrong }: { value: CalendarColor; onChange: (color: CalendarColor) => void; onWrong?: (wrong: boolean) => void }) {
+export function CalendarColorField({ value, onChange }: { value: CalendarColor; onChange: (color: CalendarColor) => void }) {
   const { t } = useTranslation()
-  const labelId = useId()
-  const buttons = useRef<(HTMLButtonElement | null)[]>([])
-  const own = isOwnColor(value) ? value : null
-  const at = CALENDAR_COLORS.indexOf(value as PaletteColor)
-  const key = (event: KeyboardEvent) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
-    if (!step) return
-    event.preventDefault()
-    const next = CALENDAR_COLORS[((at < 0 ? 0 : at) + step + CALENDAR_COLORS.length) % CALENDAR_COLORS.length]
-    onChange(next)
-    buttons.current[CALENDAR_COLORS.indexOf(next)]?.focus()
-  }
+  const look = useTheme()
+  const account = useAccountId()
+  const colors: ColorChoice[] = CALENDAR_COLORS.map((color) => ({ value: color, label: t(`calendars.colors.${color}`), fill: PALETTE[look][color] }))
   return (
-    <div className="text-sm">
-      <span id={labelId} className="nt-legend block">
-        {t('calendars.color')}
-      </span>
-      <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-6 gap-2" onKeyDown={key}>
-        {CALENDAR_COLORS.map((color, index) => {
-          const chosen = value === color
-          return (
-            <button
-              key={color}
-              ref={(node) => {
-                buttons.current[index] = node
-              }}
-              type="button"
-              role="radio"
-              aria-checked={chosen}
-              aria-label={t(`calendars.colors.${color}`)}
-              title={t(`calendars.colors.${color}`)}
-              tabIndex={chosen || (at < 0 && index === 0) ? 0 : -1}
-              onClick={() => onChange(color)}
-              className={'flex h-8 items-center justify-center rounded-lg ' + (chosen ? 'ring-2 ring-mist-100 ring-offset-2 ring-offset-ink-850' : '')}
-              style={{ background: colorVar(color) }}
-              data-testid={`color-${color}`}
-            >
-              {chosen && <Check aria-hidden className="h-4 w-4 text-on-accent" strokeWidth={3} />}
-            </button>
-          )
-        })}
-      </div>
-      <OwnColor value={own} onChange={onChange} onWrong={onWrong} />
+    <div data-testid="calendar-color">
+      <ColorField value={value} onChange={(color) => onChange(color as CalendarColor)} colors={colors} recentKey={`nextime.calendar.colors.${account ?? 0}`} />
     </div>
   )
-}
-
-/** "Eigene Farbe": the system's picker behind a tile, beside it the field `#rrggbb` (as nexnotes' `ColorField`). */
-function OwnColor({ value, onChange, onWrong }: { value: `#${string}` | null; onChange: (color: CalendarColor) => void; onWrong?: (wrong: boolean) => void }) {
-  const { t } = useTranslation()
-  const [draft, setDraft] = useState(value ?? '')
-  const [wrong, setWrongState] = useState(false)
-  // The dialog keeps "Sichern" from saving the old color while a wrong one stands in the field (review, 2026-11-23).
-  const setWrong = (on: boolean) => {
-    setWrongState(on)
-    onWrong?.(on)
-  }
-  const picker = useRef<HTMLInputElement>(null)
-  const wrongId = useId()
-
-  useEffect(() => setDraft(value ?? ''), [value])
-
-  // The system's picker reports every move while it is open ("input") and the result when it closes ("change"): the
-  // field follows the moves, the choice is the result.
-  useEffect(() => {
-    const input = picker.current
-    if (!input) return
-    const done = () => {
-      const hex = hexOf(input.value)
-      if (hex) {
-        setWrong(false)
-        onChange(hex)
-      }
-    }
-    input.addEventListener('change', done)
-    return () => input.removeEventListener('change', done)
-  })
-
-  const typed = () => {
-    if (!draft.trim()) return
-    const hex = hexOf(draft)
-    if (hex) {
-      setWrong(false)
-      onChange(hex)
-    } else setWrong(true)
-  }
-
-  return (
-    <div className="mt-3" data-testid="own-color">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-sm text-mist-300">
-          <span className={'relative inline-flex rounded-lg ' + (value ? 'ring-2 ring-mist-100 ring-offset-2 ring-offset-ink-850' : '')} data-testid="own-color-tile" data-chosen={value ? 'true' : undefined}>
-            <input
-              ref={picker}
-              type="color"
-              value={value ?? '#7a8890'}
-              aria-label={t('calendars.ownColor.pick')}
-              onChange={(event) => setDraft(event.target.value)}
-              className="h-8 w-10 cursor-pointer rounded-lg border border-ink-600 bg-transparent p-0.5"
-              data-testid="color-picker"
-            />
-            {value && <Check aria-hidden className="pointer-events-none absolute inset-0 m-auto h-4 w-4" strokeWidth={3} style={{ color: inkOn(value) }} data-testid="own-color-chosen" />}
-          </span>
-          {t('calendars.ownColor.label')}
-        </label>
-        <input
-          value={draft}
-          onChange={(event) => {
-            setDraft(event.target.value)
-            setWrong(false)
-          }}
-          onBlur={typed}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            typed()
-          }}
-          placeholder="#rrggbb"
-          aria-label={t('calendars.ownColor.hex')}
-          aria-invalid={wrong || undefined}
-          aria-describedby={wrong ? wrongId : undefined}
-          maxLength={7}
-          spellCheck={false}
-          className="nt-field w-28 font-mono"
-          data-testid="color-hex"
-        />
-      </div>
-      {wrong && (
-        <p id={wrongId} role="alert" className="mt-1 text-xs text-bad-500" data-testid="color-hex-wrong">
-          {t('calendars.ownColor.wrong')}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/** Black or white, whichever reads on the color (the check mark on an own color). */
-function inkOn(hex: string): string {
-  const [r, g, b] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#111111' : '#ffffff'
 }
 
 /**
- * The symbol of a calendar (TIME-4, "Kalender-Symbol wie nexnotes"): nexnotes' picker with search, in the calendar's
- * color, beside the color. "Ohne Symbol" keeps the color square.
+ * The symbol of a calendar (TIME-4, "Kalender-Symbol wie nexnotes"): the kit's `SymbolPicker` with its search, in the
+ * calendar's color, below the color. "Ohne Symbol" keeps the color square.
  */
 export function SymbolChoice({ value, color, onChange }: { value: string; color: CalendarColor; onChange: (icon: string) => void }) {
   const { t } = useTranslation()
   return (
-    <fieldset className="text-sm" data-testid="calendar-symbol">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <legend className="nt-legend">{t('calendars.icon')}</legend>
-        <button type="button" className={'text-xs ' + (value ? 'text-accent-400 hover:underline' : 'text-mist-500')} disabled={!value} onClick={() => onChange('')} data-testid="calendar-symbol-none">
-          {t('calendars.noIcon')}
-        </button>
-      </div>
-      <SymbolPicker value={value} onChange={onChange} color={colorVar(color)} />
-    </fieldset>
+    <div className="relative text-sm" data-testid="calendar-symbol">
+      <button
+        type="button"
+        className={'absolute top-0 right-0 text-xs ' + (value ? 'text-accent-400 hover:underline' : 'text-mist-500')}
+        disabled={!value}
+        onClick={() => onChange('')}
+        data-testid="calendar-symbol-none"
+      >
+        {t('calendars.noIcon')}
+      </button>
+      <SymbolPicker value={value} onChange={onChange} color={colorVar(color)} label={t('calendars.icon')} />
+    </div>
   )
 }
 
@@ -214,14 +86,15 @@ export function CalendarDialog({ calendar, onDone, onDelete, onClose }: { calend
   const [busy, setBusy] = useState(false)
   // One id for this dialog: a second click or a retry after a broken connection makes no second calendar (EC-6).
   const ref = useRef(newRef())
-  const colorWrong = useRef(false)
+  // The color field: while it says a typed "#rrggbb" is wrong, "Sichern" saves nothing (review, 2026-11-23).
+  const colorBox = useRef<HTMLDivElement>(null)
   const inFlight = useRef(false)
   const nameId = useId()
 
   const save = async () => {
     if (inFlight.current) return
     // A wrong "#rrggbb" says so at its field; nothing is saved with the old color meanwhile.
-    if (colorWrong.current) return
+    if (colorBox.current?.querySelector('[aria-invalid="true"]')) return
     const clean = name.trim()
     if (!clean) return setNameProblem(t('calendars.nameMissing'))
     if (clean.length > NAME_MAX) return setNameProblem(t('calendars.nameTooLong', { now: clean.length }))
@@ -277,7 +150,9 @@ export function CalendarDialog({ calendar, onDone, onDelete, onClose }: { calend
             </span>
           )}
         </div>
-        <ColorChoice value={color} onChange={setColor} onWrong={(on) => (colorWrong.current = on)} />
+        <div ref={colorBox}>
+          <CalendarColorField value={color} onChange={setColor} />
+        </div>
         <SymbolChoice value={icon} color={color} onChange={setIcon} />
         <CheckLine label={t('calendars.background')} hint={t('calendars.backgroundHint')} checked={background} onChange={setBackground} />
         {background && (

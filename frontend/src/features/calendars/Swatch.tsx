@@ -4,8 +4,8 @@
  */
 import { createElement, type CSSProperties } from 'react'
 
-import { symbolIcon } from '../../lib/symbolLook'
-import { CALENDAR_COLORS, type CalendarColor } from './api'
+import { symbolIcon } from '../../vendor/nexui'
+import { CALENDAR_COLORS, type CalendarColor, type PaletteColor } from './api'
 
 /** An own color as the server keeps it (TIME-4, as nexnotes' "Eigene Farbe"). */
 export const OWN_COLOR = /^#[0-9a-f]{6}$/
@@ -20,12 +20,20 @@ function paletteName(color: string): string {
   return (CALENDAR_COLORS as readonly string[]).includes(color) ? color : 'gray'
 }
 
-/** `#RRGGBB`, `rrggbb` or `#rrggbb` as kept (small letters), else null. */
+/**
+ * The eleven as `#rrggbb` per look, as `styles/index.css` has them (`--color-cal-*`; a test compares): the kit's
+ * `ColorField` draws only hex colors, and shows the shade of the look the page shows.
+ */
 // eslint-disable-next-line react-refresh/only-export-components
-export function hexOf(text: string): `#${string}` | null {
-  const value = text.trim().toLowerCase()
-  const full = value.startsWith('#') ? value : `#${value}`
-  return OWN_COLOR.test(full) ? (full as `#${string}`) : null
+export const PALETTE: Record<'light' | 'dark', Record<PaletteColor, string>> = {
+  dark: {
+    slate: '#9fb4d8', red: '#fb7185', orange: '#fb923c', yellow: '#fbbf24', green: '#4ade80', teal: '#2dd4bf',
+    blue: '#60a5fa', violet: '#a78bfa', pink: '#f472b6', brown: '#d6a77a', gray: '#9a9aa8',
+  },
+  light: {
+    slate: '#4a6491', red: '#c62f47', orange: '#c2410c', yellow: '#a16207', green: '#2f7d4f', teal: '#0e7f74',
+    blue: '#2563a8', violet: '#6d4bc2', pink: '#be3d78', brown: '#8a5a3b', gray: '#61616f',
+  },
 }
 
 /**

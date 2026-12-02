@@ -65,7 +65,7 @@ WAIT_RECHECK = 5.0
 FEATURES = ("pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
             "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
             "attachments", "trash", "groups", "member", "sync_more", "reminder_switches", "marks",
-            "links", "calendar_account_claim", "shares")
+            "links", "calendar_account_claim", "shares", "lucide_symbols")
 
 
 def _refusal(refusal: Refusal, request: Request | None) -> HTTPException:

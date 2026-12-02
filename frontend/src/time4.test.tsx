@@ -136,7 +136,7 @@ describe('TIME-4 new calendar', () => {
     await open()
     const dialog = await openDialog()
     expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Neuer Kalender')
-    const colors = [...dialog.querySelectorAll('[role="radio"][data-testid^="color-"]')]
+    const colors = [...dialog.querySelectorAll('[data-testid="calendar-color"] [role="radio"]')]
     expect(colors.map((node) => node.getAttribute('aria-label'))).toEqual(['Schiefer', 'Rot', 'Orange', 'Gelb', 'Grün', 'Türkis', 'Blau', 'Violett', 'Pink', 'Braun', 'Grau'])
     expect(colors[0].getAttribute('aria-checked')).toBe('true')
     // A box, its name and the quiet hint below it (no sliding switch, decided while testing, 2026-11-23).
@@ -150,7 +150,7 @@ describe('TIME-4 new calendar', () => {
     expect(dialog.textContent).toContain('Liegt auf deinem nextime-Server. Teilen und aufs iPhone bringen kannst du ihn danach.')
     expect(byText('Abbrechen', dialog)).toBeDefined()
     type(dialog.querySelector<HTMLInputElement>('[data-testid="calendar-name-field"]')!, '  Familie  ')
-    await click(dialog.querySelector('[data-testid="color-green"]'))
+    await click(dialog.querySelector('[data-testid="calendar-color"] [data-color="green"]'))
     await click(dialog.querySelector('[data-testid="calendar-save"]'))
     const sent = calls.find((call) => call.method === 'POST' && call.path === '/api/calendars')
     expect(sent?.body).toMatchObject({ name: 'Familie', color: 'green', background: false, default: false, reminder: 0 })
@@ -206,17 +206,21 @@ describe('TIME-4 new calendar', () => {
     server(calendarList([calendar(1, 'Persönlich')]))
     await open()
     const dialog = await openDialog()
-    const group = dialog.querySelector<HTMLElement>('[role="radiogroup"]')!
-    const slate = dialog.querySelector<HTMLButtonElement>('[data-testid="color-slate"]')!
-    expect(slate.tabIndex).toBe(0)
-    slate.focus()
-    await act(async () => void group.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })))
-    const red = dialog.querySelector<HTMLButtonElement>('[data-testid="color-red"]')!
-    expect(red.getAttribute('aria-checked')).toBe('true')
-    expect(document.activeElement).toBe(red)
-    await act(async () => void group.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
-    await act(async () => void group.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
-    expect(dialog.querySelector('[data-testid="color-gray"]')?.getAttribute('aria-checked')).toBe('true')
+    // The kit's ColorField (ui 1.6.0): one stop in the tab order, the arrows move, Enter or Space takes one.
+    const group = dialog.querySelector<HTMLElement>('[data-testid="calendar-color"] [role="radiogroup"]')!
+    const tile = (color: string) => dialog.querySelector<HTMLButtonElement>(`[data-testid="calendar-color"] [data-color="${color}"]`)!
+    expect(tile('slate').tabIndex).toBe(0)
+    tile('slate').focus()
+    const key = async (name: string) => act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true })))
+    await key('ArrowRight')
+    expect(document.activeElement).toBe(tile('red'))
+    await click(tile('red'))
+    expect(tile('red').getAttribute('aria-checked')).toBe('true')
+    await key('End')
+    expect(document.activeElement).toBe(tile('gray'))
+    await click(document.activeElement)
+    expect(tile('gray').getAttribute('aria-checked')).toBe('true')
+    expect(group.querySelectorAll('[role="radio"]:not([aria-label])')).toHaveLength(0)
   })
 })
 

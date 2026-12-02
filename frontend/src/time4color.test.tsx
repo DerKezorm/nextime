@@ -1,13 +1,15 @@
-/** TIME-4 custom colour (decided while testing, 2026-11-23, as nexnotes' "Symbol und Farbe"): below the eleven tiles
- * "Eigene Farbe" with the system's picker and a field `#rrggbb`; the chosen own color carries the check, none of the
- * eleven does; a wrong value says so and keeps the color; there is no "Ohne Farbe". An own color is drawn lifted in the
+/** TIME-4 custom colour (decided while testing, 2026-11-23, as nexnotes' "Symbol und Farbe"; since ui 1.6.0 the kit's
+ * `ColorField`): below the eleven tiles "Eigene Farbe" with the system's picker and a field `#rrggbb`; the chosen own
+ * color stands as a tile of its own with the check, none of the eleven has it; a wrong value says so and keeps the
+ * color; there is no "Ohne Farbe". The eleven show the shades of the look shown. An own color is drawn lifted in the
  * dark look and its text darker or lighter, so it reads on its tint. */
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import App from './App'
 import { calendar, calendarList } from './calendarFakes'
-import { colorVar, Swatch, textColorVar } from './features/calendars/Swatch'
+import { colorVar, PALETTE, Swatch, textColorVar } from './features/calendars/Swatch'
+import { CALENDAR_COLORS } from './features/calendars/api'
 import type { CalendarList } from './features/calendars/api'
 import i18n from './i18n'
 import { AuthProvider } from './state/auth'
@@ -21,6 +23,8 @@ const anna = me({ display: { week_start: 1, week_numbers: true, clock: 'auto', t
 beforeEach(async () => {
   start()
   await i18n.changeLanguage('de')
+  // The kit speaks the page's language (`speak` sets it in the app).
+  document.documentElement.lang = 'de'
 })
 afterEach(() => {
   stop()
@@ -43,6 +47,8 @@ async function openDialog(): Promise<HTMLElement> {
   return document.querySelector<HTMLElement>('[data-testid="calendar-dialog"]')!
 }
 
+const tile = (dialog: HTMLElement, color: string) => dialog.querySelector(`[data-testid="calendar-color"] [role="radio"][data-color="${color}"]`)
+const chosen = (dialog: HTMLElement) => [...dialog.querySelectorAll('[data-testid="calendar-color"] [role="radio"][aria-checked="true"]')].map((node) => node.getAttribute('data-color'))
 const enter = async (field: HTMLElement) => act(async () => void field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
 
 describe('TIME-4 custom colour', () => {
@@ -55,11 +61,10 @@ describe('TIME-4 custom colour', () => {
     expect(hex.placeholder).toBe('#rrggbb')
     type(hex, '#1E3A8A')
     await enter(hex)
-    expect(dialog.querySelector('[data-testid="own-color-tile"]')!.getAttribute('data-chosen')).toBe('true')
-    expect(dialog.querySelector('[data-testid="own-color-chosen"]')).not.toBeNull()
-    expect([...dialog.querySelectorAll('[role="radio"][aria-checked="true"]')]).toHaveLength(0)
-    // The eleven stay reachable by the keyboard: the first takes the tab stop.
-    expect(dialog.querySelector('[data-testid="color-slate"]')!.getAttribute('tabindex')).toBe('0')
+    // The own color is a tile of its own, chosen with the check; none of the eleven is.
+    expect(chosen(dialog)).toEqual(['#1e3a8a'])
+    expect(tile(dialog, '#1e3a8a')!.querySelector('[data-testid="color-chosen"]')).not.toBeNull()
+    expect(CALENDAR_COLORS.every((color) => tile(dialog, color)?.getAttribute('aria-checked') === 'false')).toBe(true)
     expect(dialog.querySelector<HTMLInputElement>('[data-testid="color-picker"]')!.value).toBe('#1e3a8a')
     type(dialog.querySelector<HTMLInputElement>('[data-testid="calendar-name-field"]')!, 'Garten')
     await click(dialog.querySelector('[data-testid="calendar-save"]'))
@@ -73,17 +78,17 @@ describe('TIME-4 custom colour', () => {
     const hex = dialog.querySelector<HTMLInputElement>('[data-testid="color-hex"]')!
     type(hex, '#12345')
     await enter(hex)
-    expect(dialog.querySelector('[data-testid="color-hex-wrong"]')!.textContent).toBe('Gib die Farbe als #rrggbb an, etwa #1e3a8a.')
+    expect(dialog.querySelector('[data-testid="calendar-color"] [role="alert"]')!.textContent).toBe('Gib die Farbe als #rrggbb an: # und sechs Zeichen aus 0–9 und a–f.')
     expect(hex.getAttribute('aria-invalid')).toBe('true')
-    expect(dialog.querySelector('[data-testid="color-slate"]')!.getAttribute('aria-checked')).toBe('true')
-    expect(dialog.querySelector('[data-testid="own-color-tile"]')!.getAttribute('data-chosen')).toBeNull()
+    expect(chosen(dialog)).toEqual(['slate'])
     type(hex, 'a1b2c3')
     await enter(hex)
-    expect(dialog.querySelector('[data-testid="own-color-tile"]')!.getAttribute('data-chosen')).toBe('true')
-    await click(dialog.querySelector('[data-testid="color-teal"]'))
-    expect(dialog.querySelector('[data-testid="color-teal"]')!.getAttribute('aria-checked')).toBe('true')
-    expect(dialog.querySelector('[data-testid="own-color-tile"]')!.getAttribute('data-chosen')).toBeNull()
+    expect(chosen(dialog)).toEqual(['#a1b2c3'])
+    await click(tile(dialog, 'teal'))
+    expect(chosen(dialog)).toEqual(['teal'])
     expect(hex.value).toBe('')
+    // The own color used stays as a tile to take again (on this device, for this account).
+    expect(tile(dialog, '#a1b2c3')).not.toBeNull()
   })
 
   it('TIME-4 custom colour the system picker chooses when it closes', async () => {
@@ -95,7 +100,7 @@ describe('TIME-4 custom colour', () => {
       picker.value = '#ff8800'
       picker.dispatchEvent(new Event('change', { bubbles: false }))
     })
-    expect(dialog.querySelector('[data-testid="own-color-tile"]')!.getAttribute('data-chosen')).toBe('true')
+    expect(chosen(dialog)).toEqual(['#ff8800'])
     expect(dialog.querySelector<HTMLInputElement>('[data-testid="color-hex"]')!.value).toBe('#ff8800')
   })
 
@@ -123,6 +128,23 @@ describe('TIME-4 custom colour', () => {
     act(() => createRoot(host).render(<Swatch color="#1e3a8a" />))
     expect(host.querySelector('[data-color]')!.getAttribute('data-color')).toBe('#1e3a8a')
     host.remove()
+  })
+})
+
+describe('TIME-4 custom colour from the kit (ui 1.6.0)', () => {
+  it('TIME-4 custom colour the eleven are drawn in the shades of the look shown, as the design system has them', async () => {
+    const css = readFileSync('src/styles/index.css', 'utf-8')
+    const shades = (from: number) => Object.fromEntries([...css.slice(from, css.indexOf('}', from)).matchAll(/--color-cal-(\w+): (#[0-9a-f]{6});/g)].map((found) => [found[1], found[2]]))
+    expect(PALETTE.dark).toEqual(shades(css.indexOf('--color-cal-slate: ') - 200))
+    expect(PALETTE.light).toEqual(shades(css.indexOf(":root[data-theme='light'] {")))
+    server(calendarList([calendar(1, 'Persönlich')]))
+    document.documentElement.setAttribute('data-theme', 'dark')
+    const dialog = await openDialog()
+    expect((tile(dialog, 'slate') as HTMLElement).style.background).toBe('rgb(159, 180, 216)')
+    await act(async () => document.documentElement.setAttribute('data-theme', 'light'))
+    expect((tile(dialog, 'slate') as HTMLElement).style.background).toBe('rgb(74, 100, 145)')
+    expect(tile(dialog, 'slate')!.getAttribute('aria-label')).toBe('Schiefer')
+    document.documentElement.removeAttribute('data-theme')
   })
 })
 
