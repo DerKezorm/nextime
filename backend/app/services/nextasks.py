@@ -303,7 +303,10 @@ def _request_once(access: Access, method: str, path: str, *, params: dict[str, s
         raise failed from exc
     except outbound.Unreachable as exc:
         raise _unreachable("the name does not resolve") from exc
-    headers = {"Authorization": f"Bearer {access.token}", "User-Agent": AGENT, "Accept": "application/json"}
+    # nextime reads symbols as lucide names (ui 1.6.0): a nextasks from 0.12.0 answers with them only when asked so, an
+    # older one does not know the header and keeps its short names (``symbols.from_nextasks`` reads both).
+    headers = {"Authorization": f"Bearer {access.token}", "User-Agent": AGENT, "Accept": "application/json",
+               "X-Nex-Symbols": symbols.LUCIDE}
     sent: dict[str, Any] = {}
     if params:
         sent["params"] = params

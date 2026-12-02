@@ -36,6 +36,8 @@ class Fake:
     def __init__(self) -> None:
         self.token = TOKEN
         self.level = "write"
+        #: What the last call said of its symbols (``X-Nex-Symbols``).
+        self.symbols_header: str | None = None
         self.features = ["tasks", "dashboard", "external_ref"]
         self.zone = "Europe/Berlin"
         self.up = True
@@ -72,6 +74,7 @@ class Fake:
         return self.answer(status, {"detail": {"code": code, "message": code}})
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.symbols_header = request.headers.get("x-nex-symbols")
         if not self.up:
             raise httpx.ConnectError("nobody there")
         body = json.loads(request.content) if request.content else None

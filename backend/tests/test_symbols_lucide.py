@@ -212,3 +212,5 @@ def test_symbols_nextasks_lucide_names_stay_and_its_phone_is_the_receiver_once_i
     connect(client)
     areas = client.get("/api/nextasks/areas").json()["areas"]
     assert [area["icon"] for area in areas] == ["lightbulb", "book-open", "list-checks", "phone", "chef-hat"]
+    # nextasks 0.12.0 answers with lucide names only for a caller that asks so (else its short names of before).
+    assert fake.symbols_header == "lucide"
