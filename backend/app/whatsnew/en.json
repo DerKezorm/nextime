@@ -20,15 +20,16 @@
       {
         "title": "Sharing with profile pictures",
         "where": "Calendar › Share …",
-        "body": "The dialog “Share” is new and the same in every nex app: at the top you search by name or address, below it every account of this server stands with its picture and name to tap; who has access already is grey with a tick. You choose the access first, and under “Has access” you change or remove it. The operator invites new people under Settings › Server › Accounts. Whoever gets a calendar shared receives a mail; who does not want it switches it off under Settings › My account › Notifications › Sharing. nextime no longer shows other people's addresses."
+        "body": "The dialog “Share” is new and the same in every nex app: at the top you search by name or address, below it every account of this server stands with its picture and name to tap; who has access already is grey with a tick. You choose the access first, and under “Has access” you change or remove it. The operator invites new people under Settings › Server › Accounts. Whoever gets a calendar shared receives a mail; who does not want it switches it off under Settings › My account › Notifications › Sharing. nextime no longer shows other people's addresses. The link for guests without an account you make in the same dialog."
       }
     ],
     "smallTitle": "Also",
     "small": [
       "A calendar account you set up through the profile before the app is taken over by the app: from then on only the app reminds on that device, never twice.",
       "The app keeps the alarm clock and “Leave at” off per event on all your devices.",
-    "Sharing has the same words everywhere: the area of the settings is “Sharing” instead of “Shares”, the lists “What you share” and “Shared with me”, the guest link “Link for guests”.",
-    "The search and the symbol picker have an X that empties what you typed; Escape empties it too, and you can type on at once."
+      "Sharing has the same words everywhere: the area of the settings is “Sharing” instead of “Shares”, the lists “What you share” and “Shared with me”, the guest link “Link for guests”.",
+      "The search and the symbol picker have an X that empties what you typed; Escape empties it too, and you can type on at once.",
+      "Mails from nextime come in your account's language. With your profile on “As the browser”, nextime takes the language of your browser at the last sign-in; an invitation comes in the language of whoever invites."
     ]
   },
   "0.5.1": {
