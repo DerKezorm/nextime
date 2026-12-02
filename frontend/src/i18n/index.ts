@@ -18,7 +18,7 @@ import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
 import { byName, ownLanguages, type LanguageOption } from '../vendor/nexsprachen/languages'
-import { CODE } from '../vendor/nexsprachen/sprachen'
+import { CODE, languageForModules } from '../vendor/nexsprachen/sprachen'
 
 import { kontenVariables } from '../vendor/nexkonten/konten'
 import kontenDe from '../vendor/nexkonten/konten.de.json'
@@ -112,7 +112,15 @@ i18n.use(initReactI18next).init({
 })
 document.documentElement.lang = i18n.language
 if (!(first in SHIPPED)) void changeLanguage(first, false)
-else void loadTexts(first).then(() => i18n.changeLanguage(first))
+else void loadTexts(first).then(() => speak(first))
+
+/** The page speaks `code`: first the modules get the operator's words of it (the group `_module` of an added file, over
+ * their own tables; sprachen 1.1.0, ui 1.4.0), then i18next, so whatever draws anew reads the new words. */
+async function speak(code: string): Promise<void> {
+  languageForModules(code, i18n.getResourceBundle(code, 'translation'))
+  document.documentElement.lang = code
+  await i18n.changeLanguage(code)
+}
 
 /** Switches the page to a language; false when nextime has none by that code. */
 export async function changeLanguage(code: string, remember = true): Promise<boolean> {
@@ -124,8 +132,7 @@ export async function changeLanguage(code: string, remember = true): Promise<boo
       // Then the choice only holds until the next reload.
     }
   }
-  document.documentElement.lang = code
-  await i18n.changeLanguage(code)
+  await speak(code)
   return true
 }
 
