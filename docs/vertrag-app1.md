@@ -149,11 +149,11 @@ device token in api 1.
 `GET /api/app/1/hello` (no sign-in)
 
 ```json
-{"app": "nextime", "api": 1, "min_api": 1, "version": "0.6.0", "sign_in": ["password", "oidc"],
+{"app": "nextime", "api": 1, "min_api": 1, "version": "0.7.0", "sign_in": ["password", "oidc"],
  "features": ["pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
               "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
               "attachments", "trash", "groups", "member", "sync_more", "reminder_switches", "marks", "links",
-              "calendar_account_claim"], "pairing": ["qr", "code", "browser", "icloud"]}
+              "calendar_account_claim", "shares", "lucide_symbols"], "pairing": ["qr", "code", "browser", "icloud"]}
 ```
 
 The app speaks `api` 1. If `min_api` > 1 the app says "update the app"; if `api` < 1 it says "update the server"
