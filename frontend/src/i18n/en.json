@@ -539,23 +539,6 @@
     "light": "Light",
     "system": "Like the device"
   },
-  "twofactor": {
-    "code": "Code from the app",
-    "codesCopy": "Copy",
-    "codesDone": "I have them",
-    "codesDownload": "Save as file",
-    "codesLead": "Each one signs you in once, when the phone is not at hand. They are shown only now: copy them or save them as a file, and keep them apart from the phone.",
-    "codesTitle": "Your recovery codes",
-    "confirm": "Turn on",
-    "disableText": "From then on the password alone signs you in. Enter it to turn the second factor off.",
-    "lowCodes": "Few recovery codes left. Create new ones while you can still sign in.",
-    "passwordHint": "Proves it is you at the keyboard.",
-    "provider": "You sign in through the provider; its second factor applies.",
-    "qr": "QR code for the authenticator app",
-    "renewText": "The old recovery codes stop working. Enter your password to create new ones.",
-    "scan": "Scan this code with the app, or type the key below into it. Then enter the code the app shows, and your password.",
-    "secret": "Key to type in:"
-  },
   "views": {
     "weekNumber": "W{{number}}",
     "weekShort": "Wk",

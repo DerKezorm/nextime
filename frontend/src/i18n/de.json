@@ -539,23 +539,6 @@
     "light": "Hell",
     "system": "Wie das Gerät"
   },
-  "twofactor": {
-    "code": "Code aus der App",
-    "codesCopy": "Kopieren",
-    "codesDone": "Ich habe sie",
-    "codesDownload": "Als Datei speichern",
-    "codesLead": "Jeder meldet dich einmal an, wenn das Handy nicht zur Hand ist. Sie werden nur jetzt gezeigt: Kopiere sie oder speichere sie als Datei und bewahre sie getrennt vom Handy auf.",
-    "codesTitle": "Deine Wiederherstellungscodes",
-    "confirm": "Einschalten",
-    "disableText": "Danach meldet dich das Passwort allein an. Gib es ein, um den zweiten Faktor auszuschalten.",
-    "lowCodes": "Nur noch wenige Wiederherstellungscodes. Erzeuge neue, solange du dich noch anmelden kannst.",
-    "passwordHint": "Zeigt, dass du selbst an der Tastatur sitzt.",
-    "provider": "Du meldest dich über den Anbieter an; dort gilt sein zweiter Faktor.",
-    "qr": "QR-Code für die Authenticator-App",
-    "renewText": "Die alten Wiederherstellungscodes gelten dann nicht mehr. Gib dein Passwort ein, um neue zu erzeugen.",
-    "scan": "Scanne diesen Code mit der App oder tippe den Schlüssel darunter ein. Dann gib den Code ein, den die App zeigt, und dein Passwort.",
-    "secret": "Schlüssel zum Eintippen:"
-  },
   "views": {
     "weekNumber": "KW {{number}}",
     "weekShort": "KW",

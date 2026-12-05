@@ -6,6 +6,7 @@
  */
 
 import type { Readiness } from '../vendor/nexkonten/konten'
+import type { Enrolment, SecurityCalls } from '../vendor/nexkonten/SecurityBoxes'
 import type { AuthentikAddress } from '../vendor/nexoidc/oidc'
 
 export class ApiError extends Error {
@@ -542,7 +543,7 @@ export const emailLinkApi = {
   confirm: (token: string) => api<{ email: string }>(`/api/email/${encodeURIComponent(token)}`, { method: 'POST' }),
 }
 
-/** Passkeys: sign in with one, add and remove the own (the browser's WebAuthn in `lib/passkeys.ts`). */
+/** Passkeys: sign in with one, add and remove the own (the browser's WebAuthn in the module's `vendor/nexkonten/webauthn`). */
 export const passkeysApi = {
   list: () => api<PasskeyEntry[]>('/api/auth/passkeys'),
   beginAdd: (password: string) =>
@@ -677,4 +678,25 @@ export function passwordHeader(password: string): string {
   let bytes = ''
   for (const byte of new TextEncoder().encode(password)) bytes += String.fromCharCode(byte)
   return btoa(bytes)
+}
+
+/** The calls the module's boxes of "Sign-in and security" use (konten 1.4.0, `SecurityBoxes`); the routes stay these. */
+export const securityCalls: SecurityCalls = {
+  totpWaiting: () =>
+    api<{ waiting: boolean } & Partial<Enrolment>>('/api/auth/totp/setup').then((held) =>
+      held.waiting && held.secret && held.qr_svg ? { secret: held.secret, qr_svg: held.qr_svg, uri: held.uri, expires_at: held.expires_at } : null,
+    ),
+  totpBegin: () => api<Enrolment>('/api/auth/totp/begin', { method: 'POST' }),
+  totpConfirm: (code, password) => api<{ recovery_codes: string[] }>('/api/auth/totp/confirm', { method: 'POST', body: { code, password } }),
+  totpDisable: (password) => api('/api/auth/totp/disable', { method: 'POST', body: { password } }),
+  recoveryCodes: (password) => api<{ recovery_codes: string[] }>('/api/auth/totp/recovery', { method: 'POST', body: { password } }),
+  passkeys: () => passkeysApi.list(),
+  passkeyBegin: (password) => passkeysApi.beginAdd(password),
+  passkeyFinish: (step, credential, name) => passkeysApi.finishAdd(step.token ?? '', credential, name),
+  passkeyRemove: (uid, password) => passkeysApi.remove(uid, password),
+  sessions: () => authApi.sessions(),
+  endSession: (uid) => authApi.endSession(uid),
+  access: () => authApi.access().then((answer) => answer.access),
+  disconnectAll: () => authApi.disconnectAll(),
+  accessSeen: () => authApi.accessSeen(),
 }
