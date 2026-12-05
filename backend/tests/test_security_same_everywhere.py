@@ -225,15 +225,17 @@ def test_required_mode_lets_an_account_add_a_passkey_and_go_on(client: TestClien
     assert [key["uid"] for key in anna.get("/api/auth/passkeys").json()] == [made.json()["uid"]]
 
 
-def test_an_account_without_a_password_adds_a_passkey_where_a_factor_is_required(client: TestClient,
-                                                                                 operator: Account) -> None:
-    """No authenticator for it; where the operator requires a factor, ``factor_state`` says ``required`` (the box
-    reads ``account.factorPasskeyHere``), and a passkey after a fresh sign-in at the provider is its way. nextime locks
-    such an account out of nothing meanwhile (it brings the provider's factor); afterwards the factor is there."""
+def test_an_account_without_a_password_is_locked_until_it_adds_a_passkey(client: TestClient,
+                                                                          operator: Account) -> None:
+    """konten 1.4.0 (the same in every app): where the operator requires a factor and a passkey can be added here, an
+    account through a provider that does not check the factor owes one, a passkey (no authenticator, ``oidc_account``).
+    It reaches only the page that asks for it, ``factor_state`` and the lock say the same; the passkey frees it."""
     require_a_factor(client)
     other, _account_id = provider_account()
     me = other.get("/api/auth/me").json()
-    assert me["factor_state"] == "required" and me["second_factor_setup_required"] is False
+    assert me["factor_state"] == "required" and me["second_factor_setup_required"] is True
+    blocked = other.get("/api/oidc/me")
+    assert blocked.status_code == 403 and blocked.json()["detail"]["code"] == "second_factor_setup_required"
     assert other.post("/api/auth/totp/begin").json()["detail"]["code"] == "oidc_account"
     made = add_passkey(other, "")
     assert made.status_code == 200, made.text
@@ -241,6 +243,42 @@ def test_an_account_without_a_password_adds_a_passkey_where_a_factor_is_required
     me = other.get("/api/auth/me").json()
     assert me["factor_state"] == "passkey" and me["second_factor_setup_required"] is False
     assert other.get("/api/oidc/me").status_code == 200
+
+
+@pytest.mark.parametrize("how", ["http", "passkeys_off"])
+def test_an_account_without_a_password_is_spared_where_no_passkey_can_be_added(client: TestClient,
+                                                                                operator: Account, how: str) -> None:
+    """The public address is not https, or the operator switched passkeys off: no way to a factor here, no lock."""
+    require_a_factor(client)
+    with SessionLocal() as db:
+        if how == "http":
+            settings_service.save(db, {"public_url": "http://time.example.com"})
+        else:
+            settings_service.save(db, {"passkeys_allowed": False})
+    other, _account_id = provider_account()
+    me = other.get("/api/auth/me").json()
+    assert me["factor_state"] == "none" and me["second_factor_setup_required"] is False
+    assert other.get("/api/oidc/me").status_code == 200
+
+
+def test_an_account_without_a_password_through_a_provider_that_checks_the_factor_is_not_locked(
+        client: TestClient, operator: Account) -> None:
+    """A session through a provider whose entry checks the second factor (``provider_checked``) asks nothing here,
+    though a passkey could be added; ``factor_state`` says so too. Another session of it without the check is locked."""
+    require_a_factor(client)
+    with SessionLocal() as db:
+        row = Account(name="idp-trust", role="member", sign_in=SIGN_IN_OIDC, email="t@example.com")
+        db.add(row)
+        db.commit()
+        checked = start_session(db, row, "127.0.0.1", "tests", provider_checked=True)
+        unchecked = start_session(db, row, "127.0.0.1", "tests")
+    for token, locked in ((checked, False), (unchecked, True)):
+        browser = TestClient(app, base_url="http://testserver", headers={"X-Nextime-Client": "tab-idptrust"})
+        browser.cookies.set(SESSION_COOKIE, token)
+        me = browser.get("/api/auth/me").json()
+        assert me["second_factor_setup_required"] is locked
+        assert me["factor_state"] == ("required" if locked else "none")
+        assert browser.get("/api/oidc/me").status_code == (403 if locked else 200)
 
 
 def _stored(account_id: int) -> str:

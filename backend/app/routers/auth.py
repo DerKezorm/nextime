@@ -214,7 +214,12 @@ def pending_email(db: Session | None, account: AccountRow) -> str:
     return db.scalar(select(EmailChange.address).where(EmailChange.account_id == account.id)) or ""
 
 
-def account_view(account: AccountRow, db: Session | None = None) -> dict[str, Any]:
+def account_view(
+    account: AccountRow, db: Session | None = None, *, provider_checked: bool | None = None
+) -> dict[str, Any]:
+    """``provider_checked``: the session came through a provider that checks the second factor itself (else what the
+    account says, ``security.session_account``); ``factor_state`` then says the same as the lock."""
+    checked = account.provider_checked if provider_checked is None else provider_checked
     # A passkey is a second factor too, with recovery codes of its own (konten 1.4.0, "in all apps the same"). Without
     # a database at hand the codes count as they are (they go with the last factor).
     passkey_count = len(KontenStore(db).passkeys_of(account.id)) if db is not None else None
@@ -253,7 +258,9 @@ def account_view(account: AccountRow, db: Session | None = None) -> dict[str, An
         "mail_server": kontenpost.can_mail(db) if db is not None else False,
         "two_factor": bool(account.totp_secret_enc),
         # "On" or "Off" beside the heading of the second factor (``SECOND_FACTOR_STATE``, konten 0.3.6).
-        "factor_state": nexkonten.factor.state(KontenStore(db), account.id) if db is not None else (
+        # The same as the lock (``totp.setup_required``): with the provider's check of this session (konten 1.4.0).
+        "factor_state": nexkonten.factor.state(KontenStore(db), account.id, provider_checked=checked)
+        if db is not None else (
             nexkonten.SECOND_FACTOR_ACTIVE if account.totp_secret_enc else nexkonten.SECOND_FACTOR_NONE),
         # NEXTIME_SECOND_FACTOR_OFF: the emergency hammer holds, no second factor is asked of anybody (the page says
         # so plainly, ``account.secondFactorOff``).
@@ -323,7 +330,7 @@ def sign_in(db: DbSession, request: Request, response: Response, account: Accoun
             if kontenpost.queue(db, mail, where=request.headers.get("user-agent", "")):
                 logger.info("Mail about a new sign-in queued name=%s", account.name)
     logger.info("Signed in name=%s", account.name)
-    return account_view(account, db)
+    return account_view(account, db, provider_checked=provider_checked)
 
 
 @router.get("/setup", summary="Does nextime still need its first account, and is this browser signed in?")
@@ -536,7 +543,7 @@ def me_view(account: AccountRow, db: DbSession, *, session_of: AccountRow | None
     from .passkeys import can_add
 
     return {
-        **account_view(account, db),
+        **account_view(account, db, provider_checked=(session_of or account).provider_checked),
         "mail": mailer.configured(db),
         "second_factor_setup_required": totp.setup_required(db, session_of or account),
         "min_password": MIN_PASSWORD,

@@ -32,10 +32,9 @@ from dataclasses import dataclass, field
 from urllib.parse import quote
 
 import segno
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import SIGN_IN_PASSWORD, Account
+from ..models import Account
 from ..security import decrypt_secret, encrypt_secret
 from . import settings_service
 
@@ -157,30 +156,25 @@ def use_recovery(stored: str, code: str) -> str | None:
     return json.dumps(remaining)
 
 
-def factor_missing(db: Session, account: Account) -> bool:
-    """The operator requires a second factor, and this password account has none of its own yet (no authenticator,
-    no passkey), whatever session it is in. A session sheltered by a provider (``setup_required``) does not need it;
-    an API token never has a session, so it waits until the account has one."""
-    if not (
-        bool(settings_service.get(db, "two_factor_required"))
-        and account.sign_in == SIGN_IN_PASSWORD
-        and not account.totp_secret_enc
-    ):
+def factor_missing(db: Session, account: Account, *, provider_checked: bool = False) -> bool:
+    """The operator requires a second factor and this account has none of its own yet: ``factor.state`` answers
+    ``required`` (konten 1.4.0, the same in every app). An account without a password owes one too, a passkey, unless
+    none can be added here (``KontenStore.provider_checks_factor`` = ``common.factor_spared``). ``provider_checked``:
+    the session came through a provider that checks the second factor itself (``setup_required``); an API key or a
+    paired device has no such session, so it waits until the account has a factor."""
+    if not bool(settings_service.get(db, "two_factor_required")) or account.totp_secret_enc:
         return False
-    from ..models_accounts import Passkey
-    from ..vendor.nexkonten import factor
+    from ..vendor.nexkonten import SECOND_FACTOR_REQUIRED, factor
+    from .konten_store import KontenStore
 
-    # The emergency hammer (``NEXTIME_SECOND_FACTOR_OFF``) asks nothing; a passkey is a second factor (since 0.3.2).
-    if factor.switched_off():
-        return False
-    return db.scalar(select(Passkey.id).where(Passkey.account_id == account.id).limit(1)) is None
+    return factor.state(KontenStore(db), account.id, provider_checked=provider_checked) == SECOND_FACTOR_REQUIRED
 
 
 def setup_required(db: Session, account: Account) -> bool:
-    """The operator requires a second factor, and this password account has none yet. Such an account reaches its
-    own account page and nothing else until it enrols. Accounts from OIDC bring their provider's, and so does a
-    session of a password account that signed in through a provider which checks the second factor itself."""
-    return factor_missing(db, account) and not account.provider_checked
+    """The operator requires a second factor, and this account has none yet (``factor_missing``). Such an account
+    reaches its own account page and nothing else until it enrols. A session that signed in through a provider which
+    checks the second factor itself is spared (``Account.provider_checked`` of the session)."""
+    return factor_missing(db, account, provider_checked=account.provider_checked)
 
 
 # --- Seeds at rest ----------------------------------------------------------------------------------------------------

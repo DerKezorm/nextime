@@ -403,7 +403,12 @@ def test_required_mode_lets_an_account_without_a_second_factor_only_enrol(
     assert anna.get("/api/oidc/me").status_code == 200
 
 
-def test_accounts_from_a_provider_bring_their_own_second_factor(client: TestClient, operator: Account) -> None:
+def test_accounts_from_a_provider_are_spared_only_where_no_passkey_can_be_added(
+    client: TestClient, operator: Account
+) -> None:
+    """konten 1.4.0 (``common.factor_spared``): an account without a password gets no authenticator; where no passkey
+    can be added here (no public address entered, a page on localhost does not count), required mode does not lock it
+    out, so that nobody is shut out without a way in."""
     with SessionLocal() as db:
         row = Account(name="idp-user", role="member", sign_in=SIGN_IN_OIDC, email="u@example.com")
         db.add(row)
@@ -413,10 +418,12 @@ def test_accounts_from_a_provider_bring_their_own_second_factor(client: TestClie
     other.cookies.set(SESSION_COOKIE, token)
     refused = other.post("/api/auth/totp/begin")
     assert refused.status_code == 409 and refused.json()["detail"]["code"] == "oidc_account"
-    # Required mode does not lock such an account out either.
     enrol(client)
     assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
-    assert other.get("/api/oidc/me").status_code == 200
+    page = {"origin": "http://localhost:5173"}
+    assert other.get("/api/oidc/me", headers=page).status_code == 200
+    me = other.get("/api/auth/me", headers=page).json()
+    assert me["factor_state"] == "none" and me["second_factor_setup_required"] is False
     with SessionLocal() as db:
         assert db.scalar(select(Account.totp_secret_enc).where(Account.name == "idp-user")) == ""
 
