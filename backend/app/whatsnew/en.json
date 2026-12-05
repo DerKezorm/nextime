@@ -1,4 +1,28 @@
 {
+  "0.8.0": {
+    "lead": "Security is now the same in every nex app, and a passkey counts as a second factor everywhere.",
+    "sections": [
+      {
+        "title": "Security as everywhere",
+        "where": "Settings › My account › Security",
+        "body": "Password, second factor, passkeys, recovery codes and where you are signed in sit in the same boxes as in every nex app. You add a passkey in one window, and the device suggests its name."
+      },
+      {
+        "title": "A passkey as the second factor",
+        "where": "Settings › My account › Security",
+        "body": "Where the operator asks a second factor of everybody, a passkey is enough, also for accounts without a password of their own that sign in through a provider only. If the provider does not check the second factor itself, nextime asks for your passkey or your code after signing in there, as after the password."
+      },
+      {
+        "title": "Recovery codes with any second factor",
+        "where": "Settings › My account › Security",
+        "body": "Recovery codes now come with any second factor, a passkey alone too: the first passkey brings them, and you make new ones at any time. A code signs you in once when your phone or passkey is not at hand."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": [
+      "Accounts without a password: where the operator asks a second factor of everybody, their devices and keys rest until there is a passkey, unless every linked provider checks the second factor itself."
+    ]
+  },
   "0.7.0": {
     "lead": "You now pick a calendar's symbol and colour as in every nex app.",
     "sections": [

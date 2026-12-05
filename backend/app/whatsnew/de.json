@@ -1,4 +1,28 @@
 {
+  "0.8.0": {
+    "lead": "Der Bereich Sicherheit ist jetzt in allen nex-Apps gleich, und ein Passkey zählt überall als zweiter Faktor.",
+    "sections": [
+      {
+        "title": "Sicherheit wie überall",
+        "where": "Einstellungen › Mein Konto › Sicherheit",
+        "body": "Passwort, zweiter Faktor, Passkeys, Wiederherstellungscodes und wo du angemeldet bist stehen in denselben Kästen wie in allen nex-Apps. Einen Passkey legst du in einem Fenster an, seinen Namen schlägt das Gerät vor."
+      },
+      {
+        "title": "Passkey als zweiter Faktor",
+        "where": "Einstellungen › Mein Konto › Sicherheit",
+        "body": "Verlangt der Betreiber einen zweiten Faktor von allen, genügt ein Passkey, auch für Konten ohne eigenes Passwort, die sich nur über einen Anbieter anmelden. Prüft der Anbieter den zweiten Faktor nicht selbst, fragt nextime nach der Anmeldung dort nach deinem Passkey oder deinem Code, wie nach dem Passwort."
+      },
+      {
+        "title": "Wiederherstellungscodes zu jedem zweiten Faktor",
+        "where": "Einstellungen › Mein Konto › Sicherheit",
+        "body": "Wiederherstellungscodes gibt es jetzt zu jedem zweiten Faktor, auch zu einem Passkey allein: Der erste Passkey bringt sie mit, neue erzeugst du jederzeit. Ein Code meldet dich einmal an, wenn Handy oder Passkey nicht zur Hand sind."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": [
+      "Konten ohne Passwort: Verlangt der Betreiber einen zweiten Faktor von allen, ruhen ihre Geräte und Schlüssel, bis ein Passkey da ist, außer jeder verknüpfte Anbieter prüft den zweiten Faktor selbst."
+    ]
+  },
   "0.7.0": {
     "lead": "Symbol und Farbe eines Kalenders wählst du jetzt wie in allen nex-Apps.",
     "sections": [
