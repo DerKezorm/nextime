@@ -23,7 +23,7 @@ from app.services.konten_store import KontenStore
 from app.vendor.nexkonten import factor
 from app.vendor.nexkonten.common import utcnow
 
-from .conftest import PASSWORD
+from .conftest import PASSWORD, make_account, sign_in
 
 PUBLIC_URL = "https://time.example.com"
 ORIGIN = {"origin": PUBLIC_URL}
@@ -194,6 +194,53 @@ def test_me_counts_the_passkeys_and_their_codes(client: TestClient, operator: Ac
     assert me["passkeys"] == 1 and me["two_factor"] is False
     assert me["two_factor_recovery_left"] == factor.RECOVERY_CODES
     assert len(totp.load_recovery(_stored(operator.id))) == factor.RECOVERY_CODES
+
+
+# --- 6. A passkey is the way out of the required factor -------------------------------------------------------------
+
+
+def require_a_factor(client: TestClient) -> None:
+    """The operator requires a second factor of everybody (with a passkey of their own first)."""
+    assert add_passkey(client).status_code == 200
+    assert client.put("/api/settings", json={"two_factor_required": True}).status_code == 200
+
+
+def test_required_mode_lets_an_account_add_a_passkey_and_go_on(client: TestClient, operator: Account) -> None:
+    """The page that asks for the factor shows the box "Passkeys" too: its routes stay open while the account may only
+    set up its factor, and the first passkey brings the recovery codes and frees the account."""
+    require_a_factor(client)
+    anna = TestClient(app, base_url="http://testserver", headers={"X-Nextime-Client": "tab-anna0000"})
+    sign_in(anna, make_account("anna"))
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is True and me["factor_state"] == "required"
+    assert anna.get("/api/oidc/me").status_code == 403
+    assert anna.get("/api/auth/passkeys").json() == []
+    made = add_passkey(anna)
+    assert made.status_code == 200, made.text
+    assert len(made.json()["recovery_codes"]) == factor.RECOVERY_CODES
+    me = anna.get("/api/auth/me").json()
+    assert me["second_factor_setup_required"] is False and me["factor_state"] == "passkey"
+    assert me["passkeys"] == 1 and me["two_factor_recovery_left"] == factor.RECOVERY_CODES
+    assert anna.get("/api/oidc/me").status_code == 200
+    assert [key["uid"] for key in anna.get("/api/auth/passkeys").json()] == [made.json()["uid"]]
+
+
+def test_an_account_without_a_password_adds_a_passkey_where_a_factor_is_required(client: TestClient,
+                                                                                 operator: Account) -> None:
+    """No authenticator for it; where the operator requires a factor, ``factor_state`` says ``required`` (the box
+    reads ``account.factorPasskeyHere``), and a passkey after a fresh sign-in at the provider is its way. nextime locks
+    such an account out of nothing meanwhile (it brings the provider's factor); afterwards the factor is there."""
+    require_a_factor(client)
+    other, _account_id = provider_account()
+    me = other.get("/api/auth/me").json()
+    assert me["factor_state"] == "required" and me["second_factor_setup_required"] is False
+    assert other.post("/api/auth/totp/begin").json()["detail"]["code"] == "oidc_account"
+    made = add_passkey(other, "")
+    assert made.status_code == 200, made.text
+    assert len(made.json()["recovery_codes"]) == factor.RECOVERY_CODES
+    me = other.get("/api/auth/me").json()
+    assert me["factor_state"] == "passkey" and me["second_factor_setup_required"] is False
+    assert other.get("/api/oidc/me").status_code == 200
 
 
 def _stored(account_id: int) -> str:

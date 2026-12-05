@@ -127,10 +127,11 @@ def client_ip(request: Request) -> str:
 #: What an account that must set up its second factor may still reach: itself, the way out, and the setup. Since the
 #: shared key module (schluessel 1.0.0, decided 24.11.2026) also its own list of API keys and making one: the keys
 #: rest until the second factor is there ("Wirkt erst, wenn du einen zweiten Faktor einrichtest."), and
-#: ``apikeys.authenticate`` refuses them meanwhile.
+#: ``apikeys.authenticate`` refuses them meanwhile. And the setup of a passkey (konten 1.4.0: the page that asks for
+#: the factor shows the box "Passkeys" too; the first passkey frees the account, ``totp.factor_missing``).
 SETUP_ONLY_PATHS = {
     "/api/auth/me", "/api/auth/logout", "/api/auth/totp/begin", "/api/auth/totp/setup", "/api/auth/totp/confirm",
-    "/api/connections/keys",
+    "/api/connections/keys", "/api/auth/passkeys", "/api/auth/passkeys/begin", "/api/auth/passkeys/finish",
 }
 
 
