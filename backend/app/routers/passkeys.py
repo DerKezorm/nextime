@@ -106,11 +106,6 @@ def remove(uid: str, payload: RemoveIn, request: Request, account: Account, db: 
         raise fail(exc) from exc
     if not gone:
         raise error("not_found", "Not found.", 404)
-    store = KontenStore(db)
-    if not factor.has_factor(store, row.id) and store.recovery_hashes(row.id):
-        # The last second factor went: recovery codes for nothing would only be a way around a new one.
-        store.set_recovery(row.id, [])
-        db.commit()
     db.refresh(row)
     return account_view(row, db)
 
