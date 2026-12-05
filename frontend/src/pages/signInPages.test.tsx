@@ -133,6 +133,32 @@ describe('the sign-in page', () => {
     expect(box.textContent).toContain(i18n.t('auth.code.title'))
     expect(box.querySelector('input[autocomplete="one-time-code"]')).not.toBeNull()
   })
+
+  // konten 1.4.0: the server names the second step after a provider as the password step's answer does.
+  it.each([
+    ['/login?step=code', { passkey: false, code: true }],
+    ['/login?step=code&passkey=1', { passkey: true, code: true }],
+    ['/login?step=code&passkey=1&code=0', { passkey: true, code: false }],
+    ['/login?step=code&passkey=1&code=0&next=%2Fb%2F5', { passkey: true, code: false }],
+  ])('after a provider %s offers the passkey and the code as the address says', async (address, shown) => {
+    // A browser that can do passkeys.
+    vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {})
+    const had = Object.getOwnPropertyDescriptor(navigator, 'credentials')
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true })
+    try {
+      const { LoginPage } = await import('./AuthPages')
+      handler = (_m, path) => (path === '/api/auth/methods' ? { status: 200, body: { password: true, providers } } : undefined)
+      await render(<LoginPage />, address)
+      expect(box.textContent).toContain(i18n.t('auth.code.title'))
+      expect({
+        passkey: buttons().includes(i18n.t('account.passkeySignIn')),
+        code: box.querySelector('input[autocomplete="one-time-code"]') !== null,
+      }).toEqual(shown)
+    } finally {
+      if (had) Object.defineProperty(navigator, 'credentials', had)
+      else delete (navigator as { credentials?: unknown }).credentials
+    }
+  })
 })
 
 describe('the invitation page', () => {

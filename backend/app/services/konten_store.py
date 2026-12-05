@@ -46,6 +46,8 @@ from ..models import (
     AuthSession,
     Device,
     DeviceSetup,
+    OidcLink,
+    OidcProvider,
     PasswordReset,
     new_device_key,
     utcnow,
@@ -732,7 +734,8 @@ class KontenStore:
     def provider_checks_factor(self, account_id: AccountId) -> bool:
         """konten 1.4.0 (the same in every app): "second factor for everybody" spares an account without a password
         only where no passkey can be added here, passkeys switched off or no public https address entered
-        (``common.factor_spared``; the request's own address does not count, a key or a device has none)."""
+        (``common.factor_spared``; the request's own address does not count, a key or a device has none), or where
+        every provider it is linked to checks the second factor itself (``trusted_providers_only``)."""
         from ..vendor.nexkonten import passkeys
         from . import settings_service
 
@@ -740,7 +743,18 @@ class KontenStore:
         if account is None:
             return False
         possible = self.passkeys_allowed() and passkeys.can_add(settings_service.public_url(self.db))
-        return nexkonten.common.factor_spared(account, passkeys_possible=possible)
+        return nexkonten.common.factor_spared(account, passkeys_possible=possible,
+                                              trusted_providers_only=self._trusted_providers_only(int(account_id)))
+
+    def _trusted_providers_only(self, account_id: int) -> bool:
+        """At least one link to a provider, and every linked provider is trusted with the second factor: the devices
+        and keys of an account without a password are spared then as its sign-ins are (konten 1.4.0)."""
+        trusts = list(self.db.scalars(
+            select(OidcProvider.trusts_second_factor)
+            .join(OidcLink, OidcLink.provider_id == OidcProvider.id)
+            .where(OidcLink.account_id == account_id)
+        ))
+        return bool(trusts) and all(trusts)
 
     # --- Passkeys ------------------------------------------------------------------------------------------------
     def passkeys_allowed(self) -> bool:
