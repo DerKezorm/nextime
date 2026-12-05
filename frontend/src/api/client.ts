@@ -178,6 +178,8 @@ export type Me = {
   avatar?: string | null
   two_factor: boolean
   two_factor_recovery_left: number
+  /** How many passkeys the account has (a second factor too, with recovery codes; konten 1.4.0). */
+  passkeys?: number
   /** The module's state of the second factor (`factor.state`): none, required, active, passkey. */
   factor_state?: string
   /** NEXTIME_SECOND_FACTOR_OFF holds: no second factor is asked of anybody. */
@@ -549,7 +551,7 @@ export const passkeysApi = {
   beginAdd: (password: string) =>
     api<{ token: string; options: Record<string, unknown> }>('/api/auth/passkeys/begin', { method: 'POST', body: { password } }),
   finishAdd: (token: string, credential: unknown, name: string) =>
-    api<PasskeyEntry>('/api/auth/passkeys/finish', { method: 'POST', body: { token, credential, name } }),
+    api<PasskeyEntry & { recovery_codes?: string[] | null }>('/api/auth/passkeys/finish', { method: 'POST', body: { token, credential, name } }),
   remove: (uid: string, password: string) =>
     api<Me>(`/api/auth/passkeys/${encodeURIComponent(uid)}`, { method: 'DELETE', body: { password } }),
   beginSignIn: () => api<{ token: string; options: Record<string, unknown> }>('/api/auth/passkey/begin', { method: 'POST' }),

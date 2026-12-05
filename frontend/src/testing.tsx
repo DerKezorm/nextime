@@ -37,6 +37,7 @@ export function me(change: Partial<Me> = {}): Me {
     language: '',
     two_factor: false,
     two_factor_recovery_left: 0,
+    passkeys: 0,
     version: '0.1.0',
     whats_new_seen: '0.1.0',
     min_password: 12,

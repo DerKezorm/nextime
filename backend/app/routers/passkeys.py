@@ -19,7 +19,7 @@ from ..models import Account as AccountRow
 from ..services import settings_service, totp
 from ..services.konten_store import KontenStore
 from ..vendor import nexkonten
-from ..vendor.nexkonten import passkeys
+from ..vendor.nexkonten import factor, passkeys
 from .auth import PENDING_COOKIE, _confirmed_without_password, account_view, fail, sign_in
 
 logger = logging.getLogger("nextime.auth")
@@ -79,13 +79,20 @@ def begin_add(payload: BeginAddIn, request: Request, account: Account, db: DbSes
 
 @router.post("/auth/passkeys/finish", summary="Finish adding a passkey with the browser's answer")
 def finish_add(payload: FinishIn, request: Request, account: Account, db: DbSession) -> dict[str, Any]:
+    """The passkey as the list shows it, and ``recovery_codes`` when it is the account's first second factor (no
+    codes yet): shown once, as after setting up the app (konten 1.4.0, "in all apps the same"); else ``None``."""
+    store = KontenStore(db)
     try:
-        made = passkeys.finish_register(KontenStore(db), account.id, payload.token, payload.credential,
-                                        _party(request, db), name=payload.name)
+        made = passkeys.finish_register(store, account.id, payload.token, payload.credential, _party(request, db),
+                                        name=payload.name)
     except nexkonten.AccountError as exc:
         raise fail(exc) from exc
+    codes: list[str] | None = None
+    if not store.recovery_hashes(account.id):
+        # Confirmed already: ``begin`` asked the password (or a fresh sign-in at the provider) for this passkey.
+        codes = factor.new_codes(store, account.id, actor_confirmed=True)
     logger.info("Passkey added name=%s", account.name)
-    return passkeys.view(made)
+    return {**passkeys.view(made), "recovery_codes": codes}
 
 
 @router.delete("/auth/passkeys/{uid}", summary="Remove a passkey; needs the password")
@@ -99,6 +106,11 @@ def remove(uid: str, payload: RemoveIn, request: Request, account: Account, db: 
         raise fail(exc) from exc
     if not gone:
         raise error("not_found", "Not found.", 404)
+    store = KontenStore(db)
+    if not factor.has_factor(store, row.id) and store.recovery_hashes(row.id):
+        # The last second factor went: recovery codes for nothing would only be a way around a new one.
+        store.set_recovery(row.id, [])
+        db.commit()
     db.refresh(row)
     return account_view(row, db)
 

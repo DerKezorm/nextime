@@ -215,6 +215,9 @@ def pending_email(db: Session | None, account: AccountRow) -> str:
 
 
 def account_view(account: AccountRow, db: Session | None = None) -> dict[str, Any]:
+    # A passkey is a second factor too, with recovery codes of its own (konten 1.4.0, "in all apps the same"). Without
+    # a database at hand the codes count as they are (they go with the last factor).
+    passkey_count = len(KontenStore(db).passkeys_of(account.id)) if db is not None else None
     return {
         "id": account.id,
         # When the profile picture was set (``routers/avatars.py``), the version in its address; none without one.
@@ -255,7 +258,10 @@ def account_view(account: AccountRow, db: Session | None = None) -> dict[str, An
         # NEXTIME_SECOND_FACTOR_OFF: the emergency hammer holds, no second factor is asked of anybody (the page says
         # so plainly, ``account.secondFactorOff``).
         "second_factor_off": nexkonten.factor.switched_off(),
-        "two_factor_recovery_left": len(totp.load_recovery(account.totp_recovery)) if account.totp_secret_enc else 0,
+        # How many passkeys the account has (``SecurityAccount.passkeys``: the box of the codes shows with one too).
+        "passkeys": passkey_count or 0,
+        "two_factor_recovery_left": len(totp.load_recovery(account.totp_recovery))
+        if account.totp_secret_enc or passkey_count != 0 else 0,
         "password_changed_at": account.password_changed_at.isoformat() if account.password_changed_at else None,
         # The password was set through the operator's reset link; the page says so until it is put away.
         "password_reset_notice": bool(account.password_reset_notice),
@@ -432,8 +438,9 @@ def login(payload: LoginIn, request: Request, response: Response, db: DbSession)
         if store.passkeys_of(account.id):
             # The code step offers "Use a passkey" (only then: the answer of 0.4.0 stays as it was).
             answer["passkey"] = True
-        if step == nexkonten.NEXT_PASSKEY:
-            # No authenticator: the passkey is the second step, there is no code to ask.
+        if step == nexkonten.NEXT_PASSKEY and not store.recovery_hashes(account.id):
+            # No authenticator and no recovery code left: the passkey is the second step, there is no code to ask.
+            # With codes left the code field stays, for a recovery code (konten 1.4.0, "in all apps the same").
             answer["code"] = False
         return answer
     konten_login.succeeded(store, account.id)

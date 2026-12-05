@@ -88,6 +88,18 @@ describe('TIME-2 My account', () => {
     }
   })
 
+  it('konten 1.4.0 an account with a passkey only has its recovery codes and new ones, from the count in me', async () => {
+    const passkeys = (account: ReturnType<typeof me>) => signedIn(account, (_method, path) => (path === '/api/auth/passkeys' ? ok([]) : undefined))
+    serve(passkeys(me({ passkeys: 1, two_factor_recovery_left: 9 })))
+    await render(<AuthProvider><App /></AuthProvider>, '/settings/security')
+    expect(box.querySelector('[data-testid="recovery-part"]')).not.toBeNull()
+    expect(box.querySelector('[data-testid="recovery-codes-new"]')).not.toBeNull()
+    // Without a second factor there are no codes to renew.
+    serve(passkeys(me({ passkeys: 0, two_factor_recovery_left: 0 })))
+    await render(<AuthProvider><App /></AuthProvider>, '/settings/security')
+    expect(box.querySelector('[data-testid="recovery-part"]')).toBeNull()
+  })
+
   it('E59 "Passwort ändern" names its fields as the module: Aktuelles Passwort, Neues Passwort, Passwort wiederholen', async () => {
     serve(signedIn(me()))
     await render(<AuthProvider><App /></AuthProvider>, '/settings/security')
