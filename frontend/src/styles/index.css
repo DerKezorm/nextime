@@ -929,10 +929,12 @@
   background: transparent;
 }
 .nt-task-timed {
+  --l: 0;
+  --w: 1;
   position: absolute;
   top: calc(var(--h) * var(--s));
-  left: 3px;
-  right: 3px;
+  left: calc(3px + (100% - 6px) * var(--l));
+  width: calc((100% - 6px) * var(--w) - 2px);
   z-index: 2;
   background: var(--color-ink-900);
 }

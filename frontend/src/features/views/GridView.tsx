@@ -28,7 +28,7 @@ import { EmptyCollection } from '../collections/CollectionMenu'
 import { useShown } from '../collections/store'
 import { BackgroundLine, DayList, invited, LoadProblem, Marks, PersonMark, targetOf, Twice, useCalendarMap, useClock, useTitleOf } from './bits'
 import { addDays, format, isoWeekOf, isWeekend, range, weekday, weekStartOf } from './dates'
-import { bars, columns, hoursOf, isBackground, isHoliday, moved, multiDay, quarter, timedParts, touches, type Part } from './layout'
+import { bars, columns, hoursOf, isBackground, isHoliday, moved, multiDay, quarter, taskLanes, timedParts, touches, type Part } from './layout'
 import { setViewDay, todayAt, useNarrow, useNow, useViewCommands, useViewDay, useWindow } from './state'
 import { ViewHead, WeekJump } from './ViewHead'
 import { useWide, ViewColumn } from './CalendarColumn'
@@ -415,11 +415,15 @@ function Grid({ dates, rows, today, now, calendars, language, twelve, narrow, on
                   <Ghost from={drag.kind === 'stretch' ? drag.part.from : drag.part.from + drag.minutes / 60} to={drag.kind === 'stretch' ? Math.max(drag.part.from + 0.25, drag.part.to + drag.minutes / 60) : drag.part.to + drag.minutes / 60} />
                 )}
                 {drag && drag.kind === 'new' && drag.moved && drag.date === date && <Ghost from={drag.from} to={drag.to} />}
-                {tasksOn(date)
-                  .filter((task) => task.time)
-                  .map((task) => (
-                    <TaskChip key={task.id} task={task} at={hoursOf(task.time!)} />
-                  ))}
+                {(() => {
+                  const timed = tasksOn(date).filter((task) => task.time)
+                  // Side by side when they would cover each other, as overlapping events (a chip is about 20px tall).
+                  const lanes = taskLanes(
+                    timed.map((task) => hoursOf(task.time!)),
+                    20 / hour,
+                  )
+                  return timed.map((task, index) => <TaskChip key={task.id} task={task} at={hoursOf(task.time!)} lane={lanes[index]} />)
+                })()}
                 {date === today && <div className="nt-now" style={{ '--s': hoursOf(nowWall.time) } as CSSProperties} aria-hidden data-testid="now-line" />}
               </div>
             )

@@ -290,11 +290,12 @@ export function TaskRow({ task, when, late = false }: { task: Task; when?: strin
 }
 
 /** A task in the all-day row or at its time in Day and Week: small, dashed. */
-export function TaskChip({ task, at }: { task: Task; at?: number }) {
+export function TaskChip({ task, at, lane }: { task: Task; at?: number; lane?: { column: number; columns: number } }) {
+  const columns = lane?.columns ?? 1
   return (
     <div
       className={'nt-task-chip ' + (at !== undefined ? 'nt-task-timed' : '')}
-      style={at !== undefined ? ({ '--s': at } as CSSProperties) : undefined}
+      style={at !== undefined ? ({ '--s': at, '--l': (lane?.column ?? 0) / columns, '--w': 1 / columns } as CSSProperties) : undefined}
       data-testid="task-chip"
       data-task={task.id}
     >

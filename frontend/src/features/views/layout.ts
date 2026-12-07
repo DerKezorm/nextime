@@ -155,6 +155,36 @@ export function columns(parts: Part[], max = 3): { placed: Column[]; more: More[
   return { placed, more }
 }
 
+/**
+ * Tasks of nextasks with a time side by side when their chips would cover each other (asked for while testing,
+ * 2026-12-07: two tasks at 09:00 showed as one). `at` is the hour of each, `span` how many hours a chip is tall; the
+ * answer gives each, in the order given, its column and how many columns its group has.
+ */
+export function taskLanes(at: number[], span: number): { column: number; columns: number }[] {
+  const placed = at.map(() => ({ column: 0, columns: 1 }))
+  const order = at.map((_, index) => index).sort((a, b) => at[a] - at[b] || a - b)
+  let group: number[] = []
+  let ends: number[] = []
+  const close = () => {
+    for (const index of group) placed[index].columns = ends.length
+    group = []
+    ends = []
+  }
+  for (const index of order) {
+    if (group.length && ends.every((end) => at[index] >= end - 1e-9)) close()
+    let column = ends.findIndex((end) => end <= at[index] + 1e-9)
+    if (column < 0) {
+      column = ends.length
+      ends.push(0)
+    }
+    ends[column] = at[index] + span
+    placed[index].column = column
+    group.push(index)
+  }
+  close()
+  return placed
+}
+
 export type Bar = { row: Occurrence; first: number; last: number; lane: number; cutStart: boolean; cutEnd: boolean }
 
 /**

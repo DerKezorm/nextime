@@ -9,6 +9,7 @@ import { act } from 'react'
 import App from './App'
 import { forgetNextasks, type AreaChoice, type NextasksStatus, type Task, type TaskList } from './features/nextasks/api'
 import { setViewDay } from './features/views/state'
+import { taskLanes } from './features/views/layout'
 import i18n from './i18n'
 import { forgetPrefs, setPref } from './lib/devicePref'
 import { AuthProvider } from './state/auth'
@@ -410,6 +411,30 @@ describe('TIME-25 Day and Week', () => {
     expect(Number(timed.style.getPropertyValue('--s'))).toBeCloseTo(14.5)
     expect(timed.className).toContain('nt-task-chip')
     await act(async () => undefined)
+  })
+
+  it('TIME-25 two tasks at the same time stand side by side, not one over the other (asked for while testing, 2026-12-07)', async () => {
+    server({ list: { tasks: [task('a', 'Netzwerkdosen umpatchen', '2026-11-28', { time: '09:00' }), task('b', 'Arbeitsplätze aufbauen', '2026-11-28', { time: '09:00' }), task('c', 'Bänder', '2026-11-28', { time: '10:00' })] } })
+    await open('/week')
+    const column = document.querySelector<HTMLElement>('[data-testid="grid-column"][data-date="2026-11-28"]')!
+    const chips = [...column.querySelectorAll<HTMLElement>('[data-testid="task-chip"]')]
+    const of = (title: string) => chips.find((chip) => chip.textContent === title)!
+    const lane = (chip: HTMLElement) => [Number(chip.style.getPropertyValue('--l')), Number(chip.style.getPropertyValue('--w'))]
+    expect(chips).toHaveLength(3)
+    expect(lane(of('Netzwerkdosen umpatchen'))).toEqual([0, 0.5])
+    expect(lane(of('Arbeitsplätze aufbauen'))).toEqual([0.5, 0.5])
+    expect(lane(of('Bänder'))).toEqual([0, 1])
+    await act(async () => undefined)
+  })
+
+  it('TIME-25 tasks close in time share their columns, later ones stand alone again', () => {
+    // 9:00 and 9:15 with chips half an hour tall overlap, 9:30 fits under 9:00, 11:00 is alone; the order given is kept.
+    expect(taskLanes([9.25, 9, 9.5, 11], 0.5)).toEqual([
+      { column: 1, columns: 2 },
+      { column: 0, columns: 2 },
+      { column: 0, columns: 2 },
+      { column: 0, columns: 1 },
+    ])
   })
 })
 
