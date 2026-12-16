@@ -84,7 +84,7 @@ address. On a phone the week shows three days, and nextime installs from the bro
   assistants: an MCP key, or a program that signs itself in with the person's consent; each tool allowed, asked for or
   denied, and a request that waits for a yes. The operator decides who may use them, the highest level and blocked
   tools.
-- **Languages and appearance.** German and English, more as files from the operator; light, dark or like the device,
+- **Languages and appearance.** German, English and French, more as files from the operator; light, dark or like the device,
   kept with the account on every device; the first day of the week, ISO week numbers, 12 or 24 hours and the time
   zone per account.
 - **Phone and installed web app.** A bar at the bottom below 1024 px, the week as three days on a phone; installable
