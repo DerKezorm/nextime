@@ -35,10 +35,11 @@ function account(start = me()) {
 }
 
 describe('TIME-3 the language', () => {
-  it('TIME-3 AC-9 a browser in German or English opens in its language, any other in English', () => {
+  it('TIME-3 AC-9 a browser in German, English or French opens in its language, any other in English', () => {
     expect(firstShipped(['de-AT', 'en'])).toBe('de')
     expect(firstShipped(['en-GB'])).toBe('en')
-    expect(firstShipped(['fr-FR', 'it'])).toBe('en')
+    expect(firstShipped(['fr-FR', 'it'])).toBe('fr')
+    expect(firstShipped(['it', 'nl'])).toBe('en')
   })
 
   it('TIME-3 AC-1 choosing a language changes the page at once and is kept for the account', async () => {
