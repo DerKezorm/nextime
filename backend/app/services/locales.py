@@ -1,10 +1,11 @@
 """The operator's own languages: JSON files in ``<data_dir>/locales`` (``NEXTIME_LOCALES_DIR``), from the shared
 module sprachen 1.0.0 (``vendor/nexsprachen``, E51).
 
-German, English and French ship inside the frontend. Every further language is one file named after its code (``es.json``,
-``pt-BR.json``) with the keys of the frontend's ``en.json``; what it leaves out falls back to English in the browser.
-A file for ``en`` or ``de`` lays its texts over the shipped ones. The folder stays where nextime kept it, so the files
-of before count as they are. The module checks everything that comes from outside (code, size, depth, texts, links).
+German, English and French ship inside the frontend. Every further language is one file named after its code
+(``es.json``, ``pt-BR.json``) with the keys of the frontend's ``en.json``; what it leaves out falls back to English in
+the browser. A file for ``en`` or ``de`` lays its texts over the shipped ones. The folder stays where nextime kept it,
+so the files of before count as they are. The module checks everything that comes from outside (code, size, depth,
+texts, links).
 
 Every name nextime's own module had (``available``, ``load``, ``save``, ``remove``, ``valid_code``, ``Locale``,
 ``LocaleError``, ``MAX_BYTES`` …) comes from the package.
