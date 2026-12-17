@@ -28,7 +28,7 @@ class Adapter(StandardAdapter):
     package = "app.vendor.nexsprachen"
     prefix = "/api/locales"
     also: tuple[str, ...] = ()
-    built_in: ClassVar[dict[str, str]] = {"de": "Deutsch", "en": "English"}
+    built_in: ClassVar[dict[str, str]] = {"de": "Deutsch", "en": "English", "fr": "Français"}
     public_read = True
     has_template = False
     # The names of before (``routers/locales.py``). nextime publishes its description only with ``NEXTIME_API_DOCS``

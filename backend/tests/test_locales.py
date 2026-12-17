@@ -223,7 +223,7 @@ def test_a_caller_of_before_reads_the_list_as_before(client: TestClient, folder:
     listed = client.get("/api/locales").json()
     assert all({"code", "name", "keys"} <= set(entry) for entry in listed)
     assert [(entry["code"], entry["built_in"], entry["own"]) for entry in listed] == [
-        ("de", True, True), ("en", True, False), ("es", False, True)]
+        ("de", True, True), ("en", True, False), ("fr", True, False), ("es", False, True)]
     shipped = {"de", "en"}
     assert [entry["code"] for entry in listed if entry["code"] not in shipped] == ["es"]
     assert client.get("/api/locales/es").json() == {"nav": {"graph": "Grafo", "search": "Buscar"}, "save": "Guardar"}
