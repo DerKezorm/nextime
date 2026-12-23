@@ -326,6 +326,6 @@ def test_geraete_g61_alerts_of_the_testflight_app_are_no_choice_of_the_device(
 
     def puts(router: Any) -> list[Any]:
         return [route for route in router.routes
-                if getattr(route, "path", "").endswith("/push") and "PUT" in getattr(route, "methods", set())]
+                if getattr(route, "path", "").endswith("/app/1/push") and "PUT" in getattr(route, "methods", set())]
 
     assert len(puts(app1.router)) == 1 and puts(app1.module_router) == []

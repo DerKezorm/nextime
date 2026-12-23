@@ -1,4 +1,4 @@
-"""The shared module geraete (``vendor/nexgeraete``, bauplaene/geraete 0.1.4) in nextime: pairing the iPhone and iPad
+"""The shared module geraete (``vendor/nexgeraete``, bauplaene/geraete 0.2.0) in nextime: pairing the iPhone and iPad
 app, its devices, the notifications through the push relay (``docs/vertrag-app1.md``, TIME-29).
 
 The module keeps no table of its own: ``Store`` translates its calls to nextime's ``app_devices``, ``app_pairings``,
@@ -33,6 +33,7 @@ from ..models import (
     AppGoneSibling,
     AppPairing,
     Device,
+    WidgetPush,
     utcnow,
 )
 from ..security import account_out
@@ -46,6 +47,7 @@ from ..vendor.nexgeraete.model import (
     NewPairing,
     Pairing,
     PushState,
+    WidgetTicket,
 )
 from ..vendor.nexgeraete.model import Device as ModuleDevice
 from . import live, settings_service, totp
@@ -414,6 +416,32 @@ class Store:
         if row is not None:
             row.push_kinds = json.dumps(kinds, sort_keys=True)
             self.db.flush()
+
+    # --- the tickets of the widgets (``WidgetStore``, ``services/widget_push.py``); they go with their device --------
+
+    def widget_tickets(self, account_id: Any) -> list[WidgetTicket]:
+        rows = self.db.execute(select(WidgetPush.device_id, WidgetPush.account_id, WidgetPush.ticket, WidgetPush.shown)
+                               .where(WidgetPush.account_id == int(account_id)).order_by(WidgetPush.device_id))
+        return [WidgetTicket(*row) for row in rows]
+
+    def widget_accounts(self) -> list[Any]:
+        return list(self.db.scalars(select(WidgetPush.account_id).distinct()))
+
+    def put_widget_ticket(self, new: WidgetTicket) -> None:
+        self.drop_widget_ticket(new.device_id)
+        self.db.add(WidgetPush(device_id=int(new.device_id), account_id=int(new.account_id), ticket=new.ticket,
+                               shown=new.shown))
+        self.db.flush()
+
+    def drop_widget_ticket(self, device_id: Any, ticket: str | None = None) -> None:
+        only = [WidgetPush.device_id == int(device_id)]
+        if ticket is not None:
+            only.append(WidgetPush.ticket == ticket)
+        self.db.execute(delete(WidgetPush).where(*only))
+
+    def keep_widget_shown(self, device_id: Any, ticket: str, shown: str) -> None:
+        self.db.execute(update(WidgetPush).where(WidgetPush.device_id == int(device_id), WidgetPush.ticket == ticket)
+                        .values(shown=shown))
 
     # --- the rest --------------------------------------------------------------------------------------------------
 

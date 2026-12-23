@@ -1207,6 +1207,20 @@ class AppGoneSibling(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
 
 
+class WidgetPush(Base):
+    """The relay's ticket for the widgets of one device (``PUT /api/app/1/widgets/push``, geraete 0.2.0): WidgetKit has
+    a push token of its own, apart from the one for notifications. It goes with the device."""
+
+    __tablename__ = "widget_push"
+
+    device_id: Mapped[int] = mapped_column(ForeignKey("app_devices.id", ondelete="CASCADE"), primary_key=True,
+                                           autoincrement=False)
+    account_id: Mapped[int] = mapped_column(Integer, index=True)
+    ticket: Mapped[str] = mapped_column(String(2000))
+    #: What the widgets show since they last heard of a change (the mark of ``widget_push.picture``); empty: not known.
+    shown: Mapped[str] = mapped_column(String(64), default="")
+
+
 class AppOp(Base):
     """A change the app sent from its queue (``POST /api/app/1/ops``) and the answer it got: the same ``ref`` again
     gets the same answer and changes nothing (TIME-29 EC-6). Kept 30 days."""

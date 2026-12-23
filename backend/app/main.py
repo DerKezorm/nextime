@@ -83,6 +83,7 @@ from .services import (
     updates,
     verbinden_store,
     whatsnew,
+    widget_push,
 )
 from .services.konten_store import KontenStore
 from .vendor import nexoidc
@@ -203,6 +204,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         tasks.append(asyncio.create_task(_sweep_forever(stop)))
         # The silent nudges to the iPhone app (TIME-29).
         tasks.append(asyncio.create_task(apppush.run_forever(stop)))
+        # The app's widgets (geraete 0.2.0): WidgetKit's own push when what they show changed.
+        tasks.append(asyncio.create_task(widget_push.WIDGETS.run_forever(stop)))
         # A newer nextime for the operators' devices (updates U24): a look an hour; a question a day at most, only
         # while a device of an operator wants it and the check is on.
         tasks.append(asyncio.create_task(updates.run_forever(stop)))

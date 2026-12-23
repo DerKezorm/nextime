@@ -705,8 +705,12 @@ def _event_id(op: dict[str, Any]) -> int:
     return value
 
 
-def run_ops(session_factory: Any, account_id: int, ops: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Each op in its own session and transaction, in the order given; each answered once (EC-6, EC-7)."""
+def run_ops(session_factory: Any, account_id: int, ops: list[dict[str, Any]],
+            device_id: int | None = None) -> list[dict[str, Any]]:
+    """Each op in its own session and transaction, in the order given; each answered once (EC-6, EC-7). ``device_id``:
+    the paired device that sends them, for those who tell the others (``live.CHANGED_BY``)."""
+    from . import live
+
     answers = []
     with session_factory() as db:
         db.execute(delete(AppOp).where(AppOp.created_at < utcnow() - timedelta(days=OPS_DAYS)))
@@ -718,6 +722,7 @@ def run_ops(session_factory: Any, account_id: int, ops: list[dict[str, Any]]) ->
                             **_refused("invalid_input", "The input is not valid.", fields=["ref"])})
             continue
         with session_factory() as db:
+            db.info[live.DEVICE] = device_id
             kept = db.scalar(select(AppOp).where(AppOp.account_id == account_id, AppOp.ref == ref))
             if kept is not None:
                 answers.append({"ref": ref, **kept.answer})

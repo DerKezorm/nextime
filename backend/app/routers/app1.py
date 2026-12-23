@@ -40,7 +40,7 @@ from ..deps import client_ip
 from ..errors import error
 from ..models import Account as AccountRow
 from ..models import AppDevice, Device, utcnow
-from ..services import appdevices, apppush, appsync, display, events, geraete, live, logs, settings_service
+from ..services import appdevices, apppush, appsync, display, events, geraete, live, logs, settings_service, widget_push
 from ..services.appdevices import Caller, Refusal
 from ..services.oidc_store import SqlStore
 from ..vendor import nexgeraete
@@ -65,7 +65,13 @@ WAIT_RECHECK = 5.0
 FEATURES = ("pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
             "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
             "attachments", "trash", "groups", "member", "sync_more", "reminder_switches", "marks",
-            "links", "calendar_account_claim", "shares", "lucide_symbols")
+            "links", "calendar_account_claim", "shares", "lucide_symbols", "widget")
+
+
+def features() -> list[str]:
+    """``FEATURES``, and ``widget_push`` while there is a relay: a device brings the ticket of its widgets
+    (``PUT /widgets/push``, geraete 0.2.0)."""
+    return [*FEATURES, *widget_push.WIDGETS.features()]
 
 
 def _refusal(refusal: Refusal, request: Request | None) -> HTTPException:
@@ -120,7 +126,7 @@ def hello() -> geraete_api.NexgeraeteHello:
         if providers.public_list(SqlStore(db)):
             ways.append("oidc")
     return geraete_api.NexgeraeteHello(api=API, min_api=MIN_API, version=__version__, sign_in=ways,
-                                       features=list(FEATURES))
+                                       features=features())
 
 
 # --- Pairing, devices, notifications: the module's routes (G1–G30) ---------------------------------------------
@@ -140,6 +146,7 @@ module_router = geraete_api.app_router(
     sender=client_ip,
     clock=geraete.now,
     hello=hello,
+    widgets=widget_push.WIDGETS,
 )
 
 
@@ -404,10 +411,20 @@ class OpsIn(BaseModel):
 def ops(found: Device_, body: OpsIn) -> dict[str, Any]:
     if len(body.ops) > appsync.OPS_MAX:
         raise error("too_many_ops", f"At most {appsync.OPS_MAX} changes at once.", 422, max=appsync.OPS_MAX)
-    answers = appsync.run_ops(SessionLocal, found.account.id, body.ops)
+    answers = appsync.run_ops(SessionLocal, found.account.id, body.ops, found.device.id)
     with SessionLocal() as db:
         cursor = appsync.current(db, found.account.id)
     return {"ops": answers, "cursor": cursor}
+
+
+@router.get("/widget", summary="What the app's widgets show")
+def widget(found: Device_) -> dict[str, Any]:
+    """0.12: everything the widgets draw of this account in one answer: iOS wakes a widget for seconds only, and it has
+    neither the app's copy nor its cursor."""
+    with SessionLocal() as db:
+        account = db.get(AccountRow, found.account.id)
+        assert account is not None
+        return widget_push.answer(db, account)
 
 
 # --- What the browser shows beside the events (0.4) ---------------------------------------------------------------

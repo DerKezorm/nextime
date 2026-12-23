@@ -46,7 +46,19 @@ from ..security import (
     sessions_ended,
     start_session,
 )
-from ..services import accounts, display, kontenpost, locales, mailer, mounts, settings_service, storage, totp, updates
+from ..services import (
+    accounts,
+    display,
+    kontenpost,
+    live,
+    locales,
+    mailer,
+    mounts,
+    settings_service,
+    storage,
+    totp,
+    updates,
+)
 from ..services.accounts import AccountError
 from ..services.konten_store import KontenStore
 from ..services.oidc_store import SqlStore, offered_address
@@ -819,5 +831,7 @@ def set_language(payload: LanguageIn, account: Account, db: DbSession) -> dict[s
     row = db.get(AccountRow, account.id)
     assert row is not None
     row.language = check_language(payload.language)
+    # Holidays carry their names in two languages (TIME-17 AC-7): what the views and widgets show is another now.
+    live.touch_accounts(db, {row.id})
     db.commit()
     return account_view(row)

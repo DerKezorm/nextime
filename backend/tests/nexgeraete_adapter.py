@@ -59,8 +59,11 @@ class Adapter(StandardAdapter):
                 db.commit()
                 self.ids[role] = row.id
         self.clients: dict[str, TestClient] = {}
+        self.widgets().forget()
 
     def stop(self) -> None:
+        import time
+
         from app.config import get_settings
         from app.services import apppush, geraete
 
@@ -70,6 +73,8 @@ class Adapter(StandardAdapter):
         get_settings().push_relay = self._relay_url
         geraete.OFFSET = self._offset
         geraete.on_paired = self._on_paired
+        self.widgets().forget()
+        self.widgets().clock = time.monotonic
 
     def restart(self) -> None:
         from app.db import engine
@@ -80,6 +85,7 @@ class Adapter(StandardAdapter):
         self.clients = {}
         engine.dispose()
         brake.forget()
+        self.widgets().forget()
 
     def config(self) -> Any:
         from app.services import geraete
@@ -281,3 +287,18 @@ class Adapter(StandardAdapter):
 
     def paired_mails(self) -> list[tuple[Any, str]]:
         return list(self._paired)
+
+    def widgets(self) -> Any:
+        from app.services.widget_push import WIDGETS
+
+        return WIDGETS
+
+    def change_widgets(self, account: str = "owner") -> None:
+        """Another event tomorrow, entered in the browser."""
+        from app.services import geraete
+
+        day = (geraete.now() + timedelta(days=1)).date().isoformat()
+        made = self.client(account).post("/api/events", json={
+            "title": f"Something else {secrets.token_hex(4)}", "start": f"{day}T10:00", "end": f"{day}T11:00",
+            "time_zone": "Europe/Berlin"})
+        assert made.status_code in (200, 201), made.text

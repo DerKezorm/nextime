@@ -6,8 +6,13 @@ this text; a change raises `api` or is agreed on both sides first. It follows ne
 token, `hello`, `me`, `changes` with `wait`, the same errors, the same browser pages. What differs, and why, is listed
 in "Differences from nexnotes" at the end.
 
-Status: draft 0.11 (02.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
-`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4, 0.9 with nextime 0.6.0, 0.10 with the module teilen on branch `teilen`, 0.11 with nextime 0.7.0, the kit's symbols). Every part named **later** before 0.9 is built now; `hello.features` names each.
+Status: draft 0.12 (23.12.2026), server TIME-29 on nextime `main` (0.1 `dd89332`, after the review `6a158d7`, 0.2
+`a857c14`, 0.3 `29a72a3`/`ae9393a`, 0.4 and 0.5 on `ios-app2`, 0.6 with the shared module geraete 0.1.0, 0.7 with geraete 0.1.6, 0.8 with nextime 0.5.4, 0.9 with nextime 0.6.0, 0.10 with the module teilen on branch `teilen`, 0.11 with nextime 0.7.0, the kit's symbols, 0.12 with the shared module geraete 0.2.0, the widgets). Every part named **later** before 0.9 is built now; `hello.features` names each.
+
+Changes in 0.12 (23.12.2026, the shared module geraete 0.2.0; every call of 0.11 answers as before):
+- `widget`: `GET /api/app/1/widget`, everything the app's widgets draw of the account in one answer (see "Widgets").
+- `widget_push`: `PUT`/`DELETE /api/app/1/widgets/push`, the ticket of a device's widgets; named only while the server
+  has a relay. The widgets then follow without the app being woken.
 
 Changes in 0.11 (02.12.2026, nextime 0.7.0, the symbol catalogue of the kit ui 1.7.0;
 every call of 0.10 answers in the same form with the same codes):
@@ -153,7 +158,8 @@ device token in api 1.
  "features": ["pairing", "changes", "ops", "conflicts", "calendar_account", "push_ticket", "nudge", "notify",
               "collections_write", "tasks", "deadlines", "invitations", "people", "year", "reminders",
               "attachments", "trash", "groups", "member", "sync_more", "reminder_switches", "marks", "links",
-              "calendar_account_claim", "shares", "lucide_symbols"], "pairing": ["qr", "code", "browser", "icloud"]}
+              "calendar_account_claim", "shares", "lucide_symbols", "widget", "widget_push"],
+ "pairing": ["qr", "code", "browser", "icloud"]}
 ```
 
 The app speaks `api` 1. If `min_api` > 1 the app says "update the app"; if `api` < 1 it says "update the server"
@@ -580,6 +586,39 @@ browser: the app then says „an einem anderen Gerät“). One conflict per even
   „Erinnern“ there too (`PUT /api/reminders/apps/{id}`, `GET /api/reminders` names them in `apps`); the kinds per
   device stay on the module's card „Mitteilungen auf deinen Geräten“. A change from either side reaches the other
   with the next `changes` (the cursor moves).
+
+## Widgets (0.12, `widget`, `widget_push`; TIMEIOS-25)
+
+`GET /api/app/1/widget` → what the widgets draw, so that a widget iOS woke for a few seconds asks once and needs
+neither the app's copy nor its cursor:
+
+```json
+{"from": "2026-12-22", "to": "2027-01-29",
+ "display": {"week_start": 1, "week_numbers": false},
+ "calendars": [{"id": 3, "name": "Familie", "color": "teal", "background": false}],
+ "collections": [{"id": 2, "name": "Zuhause", "calendar_ids": [3]}],
+ "events": [{"id": 41, "occurrence": "20261224T170000Z", "calendar_id": 3, "uid": "…", "title": "Training",
+             "location": "Halle", "start": "2026-12-24T17:00:00Z", "end": "2026-12-24T18:00:00Z", "all_day": false,
+             "busy_only": false, "open": false, "by": "", "person": ""}]}
+```
+
+- From yesterday (UTC) for 38 days, so that today is whole in every zone; the widget leaves out what is over.
+- `calendars` and the events are those the account does not hide, in its order; a collection names only these.
+- Series are rolled out, declined invitations left out. `occurrence` is the original start as in `ops`, `null` for a
+  single event. A whole day has dates, `end` its last day.
+- The same event in two calendars comes twice; the widget puts doubles together by `uid` and `start` after it chose
+  the calendars.
+- `busy_only`: no title, place or `uid`; `person` is whose time it is. `open`: an invitation that waits for an
+  answer (not one that was called off); `by` who invites. Texts are cut at 200 characters.
+- No notes, reminders, attachments, versions or pictures.
+
+`PUT /api/app/1/widgets/push {"ticket"}` → `204`: the relay's ticket of this device's widgets (WidgetKit gives them a
+push token of their own, `WidgetPushHandler`, iOS 26); `DELETE` → `204`. One ticket per device; it goes with the device.
+The server calls the relay with `{"ticket", "widget": true, "collapse": "widgets"}`, nothing about the change travels,
+and the widget asks `GET /widget`. Told is only a device whose widgets show something else than they last heard of (the
+answer above over the six weeks from this Monday), 20 seconds after the last change, at the latest 120 after the first
+one, at most every 300 seconds per account, and not the device that made the change itself with `ops`. It works without
+permission for notifications. A `410` drops the ticket.
 
 ## People (0.4, TIMEIOS-9)
 

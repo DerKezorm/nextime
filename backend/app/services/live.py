@@ -62,12 +62,17 @@ def version(account_id: int) -> str:
 #: Called with the accounts on every change they hear of, outside the lock (the iPhone app's nudge,
 #: ``services/apppush.py``).
 CHANGED: list = []
+#: The same with the paired device that made the change as second (``None``: a browser, a calendar program, a source):
+#: the widgets of that device know it already (``services/widget_push.py``).
+CHANGED_BY: list = []
+#: Under this name a database session says which paired device writes with it (``appsync.run_ops``).
+DEVICE = "live_device"
 
 
-def notify(account_ids: set[int], message: str = "changed") -> None:
-    for callback in CHANGED:
+def notify(account_ids: set[int], message: str = "changed", device: int | None = None) -> None:
+    for callback, args in [(one, ()) for one in CHANGED] + [(one, (device,)) for one in CHANGED_BY]:
         try:
-            callback(set(account_ids))
+            callback(set(account_ids), *args)
         except Exception:  # a listener never stops a change from being told
             logging.getLogger("nextime.live").exception("A listener of changes failed")
     with _lock:
@@ -93,11 +98,19 @@ def touch_calendar(db: Session, calendar_id: int) -> None:
     touch_accounts(db, ({owner} if owner is not None else set()) | shared)
 
 
+def touch_guests(db: Session, owner_id: int) -> None:
+    """Everybody a calendar of this account is shared with: its name changed, or its calendars went or came back with
+    it (``calendars.accesses`` leaves out a deleted owner's)."""
+    touch_accounts(db, set(db.scalars(select(CalendarShare.account_id)
+                                      .join(Calendar, Calendar.id == CalendarShare.calendar_id)
+                                      .where(Calendar.owner_id == owner_id))))
+
+
 @event.listens_for(Session, "after_commit")
 def _after_commit(session: Session) -> None:
     accounts = session.info.pop(_KEY, None)
     if accounts:
-        notify(set(accounts))
+        notify(set(accounts), device=session.info.get(DEVICE))
 
 
 @event.listens_for(Session, "after_rollback")

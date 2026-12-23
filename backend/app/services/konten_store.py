@@ -83,6 +83,7 @@ from ..vendor.nexkonten import Account as KontoAccount
 from ..vendor.nexkonten.model2 import KIND_BROWSER, KIND_DEVICE, KIND_WAITING, STAGE_FULL
 from ..vendor.nexkonten.model2 import Passkey as PasskeyData
 from ..vendor.nexkonten.model2 import Session as SessionData
+from . import live
 
 logger = logging.getLogger("nextime.auth")
 
@@ -332,6 +333,7 @@ class KontenStore:
         if row is not None:
             row.display_name = display_name
             self.db.flush()
+            live.touch_guests(self.db, row.id)
 
     def set_email(self, account_id: AccountId, address: str, *, confirmed: bool, proven: bool, source: str) -> None:
         row = self._row(account_id)
@@ -350,6 +352,7 @@ class KontenStore:
         if row is not None:
             row.language = language
             self.db.flush()
+            live.touch_accounts(self.db, {row.id})
 
     def set_browser_language(self, account_id: AccountId, language: str) -> None:
         """konten 1.2.0: the language of the browser the account was last seen with; written, not committed."""
@@ -1010,6 +1013,7 @@ class KontenStore:
         if row is not None:
             row.deleted_at = at
             self.db.flush()
+            live.touch_guests(self.db, row.id)
 
     def shut_out(self, account_id: AccountId) -> None:
         """What a block or a delete ends in nextime: no browser counts as known any more. The browser sessions stay as

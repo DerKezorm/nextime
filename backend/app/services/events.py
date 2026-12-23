@@ -1057,7 +1057,9 @@ def occurrence_list(db: Session, account: Account, start: datetime, end: datetim
                 "etag": row.etag,
                 "person": person,
                 "waiting": row.waiting and not hide,
-                "invitation": {"state": invitation["state"], "by": invitation["by"]} if invitation else None,
+                # „cancelled“ only when it was called off: every other answer stays as it was.
+                "invitation": {"state": invitation["state"], "by": invitation["by"],
+                               **({"cancelled": True} if invitation["cancelled"] else {})} if invitation else None,
                 # For programs (TIME-26): the event's UID and whether it is an invitation entered from a mail.
                 "uid": "" if hide else row.uid,
                 "origin": "" if hide else (row.origin or ""),
