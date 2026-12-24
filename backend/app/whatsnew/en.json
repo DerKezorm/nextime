@@ -1,4 +1,16 @@
 {
+  "0.10.0": {
+    "lead": "The widgets of the iPhone and iPad app now follow by themselves, without opening the app.",
+    "sections": [
+      {
+        "title": "Widgets that stay up to date",
+        "where": "iPhone and iPad app › Widgets",
+        "body": "When something changes in your calendars, in the browser, on another device or by somebody you share with, the widgets on your iPhone and iPad show it a little later on their own. It needs the app from version 1.1.6 on; there is nothing to set up."
+      }
+    ],
+    "smallTitle": "Also",
+    "small": []
+  },
   "0.9.0": {
     "lead": "nextime now speaks French.",
     "sections": [

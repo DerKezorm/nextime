@@ -1,4 +1,16 @@
 {
+  "0.10.0": {
+    "lead": "Die Widgets der App für iPhone und iPad aktualisieren sich jetzt von selbst, ohne dass du die App öffnest.",
+    "sections": [
+      {
+        "title": "Widgets, die aktuell bleiben",
+        "where": "App für iPhone und iPad › Widgets",
+        "body": "Ändert sich etwas in deinen Kalendern, im Browser, auf einem anderen Gerät oder durch jemanden, mit dem du teilst, zeigen es die Widgets auf iPhone und iPad kurz darauf von selbst. Dafür braucht es die App ab Version 1.1.6; einzustellen ist nichts."
+      }
+    ],
+    "smallTitle": "Außerdem",
+    "small": []
+  },
   "0.9.0": {
     "lead": "nextime spricht jetzt Französisch.",
     "sections": [
