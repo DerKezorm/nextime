@@ -46,7 +46,6 @@
       "submit": "Anmelden",
       "title": "Bei nextime anmelden"
     },
-    "password": "Passwort",
     "reset": {
       "doneText": "Melde dich jetzt mit dem neuen Passwort an.",
       "doneTitle": "Passwort gesetzt",
@@ -315,7 +314,6 @@
   "me": {
     "emailDeclined": "nextime fragt nicht mehr nach dieser Adresse.",
     "emailTaken": "Adresse übernommen.",
-    "linked": "Dein Konto ist mit {{name}} verknüpft.",
     "password": {
       "done": "Passwort geändert. Andere Browser müssen sich neu anmelden.",
       "submit": "Passwort ändern"
@@ -327,7 +325,6 @@
       "done": "Alle anderen Browser sind abgemeldet."
     },
     "setupFirst": "Der Betreiber verlangt einen zweiten Faktor. Richte ihn hier ein, dann geht es weiter.",
-    "unlinked": "Nicht mehr mit {{name}} verknüpft.",
     "picture": {
       "remove": "Bild entfernen",
       "saved": "Profilbild gespeichert.",

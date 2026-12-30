@@ -164,15 +164,22 @@ describe('the addresses of the settings (TIME-2 AC-7)', () => {
     await open('/account?linked=entra')
     expect(where()).toBe('/settings/security?linked=entra')
     expect(current()).toEqual(['settings-nav-security'])
-    expect(box.textContent).toContain(i18n.t('me.linked', { name: 'Microsoft' }))
+    expect(box.textContent).toContain(i18n.t('oidc.account.linkedTo', { name: 'Microsoft' }))
   })
 
   it('TIME-2 AC-7 a refusal of a provider at /account shows in Security too', async () => {
     serve(server(me()))
-    await open('/account?error=oidc_failed')
-    expect(where()).toBe('/settings/security?error=oidc_failed')
+    await open('/account?error=oidc_link_mismatch')
+    expect(where()).toBe('/settings/security?error=oidc_link_mismatch')
     expect($('settings-area-security')).not.toBeNull()
-    expect(box.querySelector('[role="alert"]')).not.toBeNull()
+    const said = () => [...box.querySelectorAll('[role="alert"]')].map((notice) => notice.textContent)
+    expect(said()).toEqual([i18n.t('oidc.error.oidc_link_mismatch')])
+  })
+
+  it('TIME-2 AC-7 a code nobody knows is said in the general words, never as it stands', async () => {
+    serve(server(me()))
+    await open('/account?error=whatever_code')
+    expect([...box.querySelectorAll('[role="alert"]')].map((notice) => notice.textContent)).toEqual([i18n.t('errors.internal_error')])
   })
 
   it('TIME-1 EC-10 a member at a server address of before or now sees the profile, marked as such', async () => {

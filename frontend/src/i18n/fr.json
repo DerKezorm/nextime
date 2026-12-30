@@ -46,7 +46,6 @@
       "submit": "Connexion",
       "title": "Se connecter à nextime"
     },
-    "password": "Mot de passe",
     "reset": {
       "doneText": "Connectez-vous maintenant avec votre nouveau mot de passe.",
       "doneTitle": "Mot de passe défini",
@@ -315,7 +314,6 @@
   "me": {
     "emailDeclined": "nextime ne pose plus la question pour cette adresse.",
     "emailTaken": "Adresse déjà utilisée.",
-    "linked": "Votre compte est lié à {{name}}.",
     "password": {
       "done": "Mot de passe modifié. Les autres navigateurs doivent se reconnecter.",
       "submit": "Changer le mot de passe"
@@ -327,7 +325,6 @@
       "done": "Tous les autres navigateurs sont déconnectés."
     },
     "setupFirst": "L’opérateur exige un second facteur. Configurez-le ici, puis vous pourrez continuer.",
-    "unlinked": "N’est plus lié à {{name}}.",
     "picture": {
       "remove": "Retirer la photo",
       "saved": "Photo de profil enregistrée.",

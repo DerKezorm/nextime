@@ -376,6 +376,13 @@ API-Schlüssel, Kalender-Programme als Zugänge). vitest-Vorlagen `nexkonten.tes
 Groß/Klein verschieden); echtes iPhone: umbenennen und prüfen, dass Apple Kalender ohne Rückfrage weiter abgleicht;
 nextime-ios „Angemeldet als“ auffrischen und „Benutzername“ (Begleit-App, bricht nichts).
 
+**Zweiter Anbieter ohne Passwort (0.10.1):** Module oidc 1.4.0, konten 1.5.0, ui 1.8.1. `routers/oidc.py` nimmt
+`linking.start`, `linking.finish` und `linking.overview`: Ob ein Passwort nötig ist, entscheidet das Konto
+(`_has_password`), nie die Anfrage; beide Schritte der Rückkehr verlangen eine volle Sitzung (`_full_session`). Der Kasten
+unter „Sicherheit“ ist `MyProviders` des Moduls. Der Knopf zur frischen Anmeldung (`lib/providers.ts` `signInAgain`) steht
+unter Betreiber-Handlungen (`Outcome.tsx`), im Profil und in den Fenstern unter „Sicherheit“; `start?fresh=1` bittet den
+Anbieter mit `prompt=login`, ohne `max_age=0`.
+
 ## 1. Bestand heute (0.4.0)
 
 ### Datenmodell (`backend/app/models.py`)
