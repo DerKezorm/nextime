@@ -2,7 +2,7 @@
  * hint while travelling, light or dark per device, a text missing in a language. */
 import App from './App'
 import { deviceZone } from './api/client'
-import i18n, { firstShipped } from './i18n'
+import i18n, { changeLanguage, firstShipped, SHIPPED } from './i18n'
 import { applyMode, storedMode } from './lib/theme'
 import { AuthProvider } from './state/auth'
 import { box, calls, choose, click, me, ok, render, serve, signedIn, start, stop } from './testing'
@@ -51,6 +51,15 @@ describe('TIME-3 the language', () => {
     expect(box.textContent).toContain('Upload a profile picture')
     expect(box.querySelector('h1')!.textContent).toBe('Profile')
     expect(i18n.language).toBe('en')
+  })
+
+  it.each(Object.keys(SHIPPED))('TIME-3 AC-1 the page speaks every language that ships, in its own words (%s)', async (code) => {
+    // As the real server: it has no file for a language that ships.
+    serve((method, path, body) => (path === `/api/locales/${code}` ? { status: 404, body: { detail: { code: 'not_found' } } } : account()(method, path, body)))
+    expect(await changeLanguage(code, false)).toBe(true)
+    const own = SHIPPED[code].texts as { common: { cancel: string } }
+    expect(i18n.t('common.cancel')).toBe(own.common.cancel)
+    expect(i18n.getResource(code, 'translation', 'common.cancel')).toBe(own.common.cancel)
   })
 
   it('TIME-3 AC-1 a language of the operator shows with "vom Betreiber"', async () => {
